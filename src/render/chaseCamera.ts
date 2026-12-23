@@ -5,7 +5,7 @@ import { hole, nearFade } from './scenery';
 
 export interface CameraTarget { x: number; y: number; z: number; heading: number; speed: number; effort: number; airborne: boolean }
 
-/** The two cameras to compare. It only looks at the dog: it never changes the rules. */
+/** The cameras to compare. It only looks at the dog: it never changes the rules. */
 export class ChaseCamera {
   readonly camera = new THREE.PerspectiveCamera(70, 1, 0.08, 400);
   private yaw = 0;
