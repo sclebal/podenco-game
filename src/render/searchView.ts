@@ -5,7 +5,7 @@ import { createRng } from '../sim/rng';
 import { fringed, fringeOf, smell, type Mote, type Scent } from '../sim/scent';
 import { aimedSite, enterable, OLD, searching } from '../sim/search';
 import type { Hunt } from '../sim/hunt';
-import { HUNTER } from '../stage';
+import { HUNTER, type Thicket } from '../stage';
 import { HunterModel, type HunterPose } from './painted/hunter';
 import { paintedDen } from './painted/bramble';
 import { inView } from './painted/mesh';
@@ -126,6 +126,8 @@ export class SearchView {
   private plainHunter = new THREE.Mesh(hunterGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   /** On the title screen and in the introduction: where the hunter is. Meanwhile no trails or signals are drawn. */
   staged: HunterPose | null = null;
+  /** The brambles of the title screen, which are not part of the game. */
+  thickets: readonly Thicket[] = [];
   /** Where the hunter's mouth is, so their voice comes from there. */
   readonly mouth = { x: 0, y: 0, z: 0 };
   private ring = new ScentRing();
@@ -204,23 +206,24 @@ export class SearchView {
     camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     let n = 0, m = 0;
-    s.sites.forEach((p, i) => {
+    const draw = (p: { x: number; z: number; r: number; rot: number; tall?: number }, done: boolean, shaking: () => number) => {
       // Only the visible ones: they are loose copies and the graphics card does not discard them by itself.
       this.sphere.center.set(p.x, h.world.heightAt(p.x, p.z) + 0.8, p.z);
       this.sphere.radius = p.r * 2;
       const away = Math.hypot(p.x - eye.x, p.z - eye.z);
       if (away > fog || !this.frustum.intersectsSphere(this.sphere)) return;
       // Searched: it is left flattened and dull. With a dog inside, it shakes.
-      const done = s.searched[i];
-      const shake = s.inside.some((e) => e?.site === i && e.t > cfg.jump.airTime * 0.6) || (s.mark && i === s.rabbitSite && searching(h) && Math.sin(h.time * 5) > 0.3) ? Math.sin(h.time * 38) * 0.09 : 0;
+      const shake = shaking();
       this.o.position.set(p.x, h.world.heightAt(p.x, p.z) - 0.05, p.z);
       this.o.rotation.set(shake * 0.5, p.rot, shake);
-      this.o.scale.set(p.r * (done ? 1.1 : 1), done ? 0.4 : 1.15, p.r * (done ? 1.1 : 1));
+      this.o.scale.set(p.r * (done ? 1.1 : 1), done ? 0.4 : 1.15 * (p.tall ?? 1), p.r * (done ? 1.1 : 1));
       this.o.updateMatrix();
       const near = !painted || away < DEN_NEAR, mesh = near ? this.dens : this.farDens, k = near ? n++ : m++;
       mesh.setMatrixAt(k, this.o.matrix);
       mesh.setColorAt(k, painted && !done ? this.c.setRGB(1.45, 1.6, 1.05) : this.c.setScalar(done ? 0.45 : 1));
-    });
+    };
+    s.sites.forEach((p, i) => draw(p, s.searched[i], () => s.inside.some((e) => e?.site === i && e.t > cfg.jump.airTime * 0.6) || (s.mark && i === s.rabbitSite && searching(h) && Math.sin(h.time * 5) > 0.3) ? Math.sin(h.time * 38) * 0.09 : 0));
+    for (const t of this.thickets) draw(t, false, () => t.shake);
     this.dens.count = n;
     this.farDens.count = m;
     flag(this.dens); flag(this.farDens);

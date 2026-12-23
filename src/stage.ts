@@ -18,6 +18,11 @@ const LINES: Line[] = [
 ];
 /** Black cinema bars, as fractions of the screen height. They open at the end, as the camera reaches the game's. */
 const TOP = 0.09, BOTTOM = 0.17, TEXT = 58 /* px the subtitle needs */, OPEN = 1.3;
+/** On the title screen the rabbit goes back and forth between three brambles behind the dogs. In seconds and metres. */
+const HIDE = 2.2, SIT = 1.1, RUN = 3.4, RUSTLE = 0.45, THICKET = 0.8;
+/** A bramble that is only there for the title screen. `shake`: how much it leans as the rabbit goes in or out. */
+export interface Thicket { x: number; z: number; r: number; tall: number; rot: number; shake: number }
+export interface Hare { x: number; z: number; y: number; heading: number; speed: number; running: boolean; hidden: boolean }
 const WALK = 6; // how long they take to reach their place
 const smooth = (v: number) => { const c = Math.min(1, Math.max(0, v)); return c * c * (3 - 2 * c); };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -42,6 +47,8 @@ export class Stage {
   private from = new THREE.Vector3();
   private to = new THREE.Vector3();
   private homes: { x: number; z: number }[];
+  private spots: { x: number; z: number }[];
+  readonly thickets: Thicket[];
 
   constructor(private world: World, dogs: readonly { x: number; z: number }[]) {
     this.homes = dogs.map((d) => world.toSpawn(d.x, d.z));
@@ -58,6 +65,20 @@ export class Stage {
       }
       if (hits < best) { best = hits; this.slant = s; }
     }
+    // The first two fall on ground that is always clear; the third looks for a gap among the stones.
+    const near = { x: -4.2, z: 5 };
+    let least = Infinity, third = { x: -8, z: 4.4 };
+    for (const x of [-8, -7.4, -8.6]) for (const z of [4.4, 5.2, 3.6, 6]) {
+      let hits = 0;
+      for (let k = 0.2; k <= 1; k += 0.1) {
+        const p = world.fromSpawn(lerp(near.x, x, k), lerp(near.z, z, k)), wide = k > 0.85 ? THICKET : 0.3;
+        if (world.inScrub(p.x, p.z)) hits += 1;
+        for (const o of world.obstaclesNear(p.x, p.z)) if (Math.hypot(o.x - p.x, o.z - p.z) < o.r + o.halfLen + wide) hits += 2;
+      }
+      if (hits < least) { least = hits; third = { x, z }; }
+    }
+    this.spots = [{ x: 0.3, z: 4.6 }, near, third];
+    this.thickets = this.spots.map((s, i) => ({ ...world.fromSpawn(s.x, s.z), r: THICKET, tall: 0.75, rot: i * 2.1, shake: 0 }));
   }
 
   get done() { return this.playing && this.time >= END; }
@@ -95,6 +116,26 @@ export class Stage {
     const { x, y, z, heading, speed, walked } = this.walk(HUNTER, 8);
     const s = this.time;
     return { ...this.world.fromSpawn(x, z), y, heading: heading + this.world.spawn.heading, walked, walking: Math.min(1, speed / 0.8), pointing: this.playing ? smooth((s - WALK + 0.2) / 0.6) * (1 - smooth((s - SPEECH - 0.5) / 0.8)) : 0 };
+  }
+
+  /** The rabbit of the title screen: it waits hidden, dashes to the next bramble and on the way it sits up to look around. */
+  hare(): Hare {
+    const s = this.spots, legs = [[0, 1, 0.36], [1, 2, 0.4], [2, 1, 0.6], [1, 0, 0.64]].map(([a, b, rest]) => { // it stops where neither the dog nor the hunter covers it
+      const length = Math.hypot(s[b].x - s[a].x, s[b].z - s[a].z);
+      return { a, b, length, rest, first: (length * rest) / RUN, last: (length * (1 - rest)) / RUN, all: HIDE + SIT + length / RUN };
+    });
+    let left = (this.time + HIDE - 0.6) % legs.reduce((sum, l) => sum + l.all, 0); // it soon shows itself
+    const leg = legs.find((l) => { if (left < l.all) return true; left -= l.all; return false; }) ?? legs[0];
+    const { a, b, length, rest, first, last } = leg, run = left - HIDE, second = run > first + SIT, end = first + SIT + last;
+    const u = Math.min(1, Math.max(0, second ? (run - first - SIT) / last : run / first)), part = second ? rest + (1 - rest) * smooth(u) : rest * smooth(u);
+    const speed = RUN * 6 * u * (1 - u), gone = part * length;
+    this.thickets.forEach((t, i) => {
+      const stir = Math.max(i === a ? 1 - Math.abs(run) / RUSTLE : 0, i === b ? 1 - Math.abs(run - end + 0.2) / RUSTLE : 0, 0);
+      t.shake = Math.sin(this.time * 38) * 0.09 * stir;
+    });
+    const x = lerp(s[a].x, s[b].x, part), z = lerp(s[a].z, s[b].z, part);
+    const heading = Math.atan2(s[a].x - s[b].x, s[a].z - s[b].z) + this.world.spawn.heading;
+    return { ...this.world.fromSpawn(x, z), y: this.height(x, z), heading, speed, running: true, hidden: Math.min(gone, length - gone) < THICKET * 0.6 };
   }
 
   /** `cam` arrives placed as in the game, so that the last shot ends exactly there. */

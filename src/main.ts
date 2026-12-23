@@ -553,6 +553,7 @@ function fade() { const el = $('fade'); el.className = ''; void el.offsetWidth; 
 function endStage() {
   stage = null;
   searchView.staged = null;
+  searchView.thickets = [];
   prev = hunt.dogs.map((d) => ({ ...d }));
   pending = 0;
   chase.reset();
@@ -572,6 +573,7 @@ function runStage(dt: number) {
   if (running || !stage.playing) stage.time += dt;
   if (stage.done) { if (config.camera.mode === 'first') fade(); endStage(); return; }
   searchView.staged = stage.hunter();
+  searchView.thickets = stage.playing ? [] : stage.thickets;
   document.body.classList.toggle('cover', !stage.playing);
   document.body.classList.toggle('cine', stage.playing);
   $('cine').hidden = !stage.playing || !running;
@@ -694,8 +696,10 @@ function draw(dt: number) {
     hole.value.set(0, 0, 0, 0);
     nearFade.value = 0.3;
   }
-  rabbitModel.update(hunt.rabbit, mix(prevRabbit.x, hunt.rabbit.x), mix(prevRabbit.z, hunt.rabbit.z), world, moving ? dt : 0);
-  rabbitModel.root.visible = rabbitModel.shadow.visible = hunt.outcome?.kind !== 'burrow' && !searching(hunt);
+  const hare = stage && !stage.playing ? stage.hare() : null;
+  if (hare) rabbitModel.update({ ...hunt.rabbit, ...hare }, hare.x, hare.z, world, dt);
+  else rabbitModel.update(hunt.rabbit, mix(prevRabbit.x, hunt.rabbit.x), mix(prevRabbit.z, hunt.rabbit.z), world, moving ? dt : 0);
+  rabbitModel.root.visible = rabbitModel.shadow.visible = hare ? !hare.hidden : hunt.outcome?.kind !== 'burrow' && !searching(hunt);
   // The packmate is often behind the camera.
   for (let i = 1; i < models.length; i++) models[i].root.visible = inView(chase.camera, models[i].root.position);
   trailView.update(hunt, config.trail.life, chase.camera.position);
