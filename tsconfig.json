@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "escucha"]
+  "include": ["src", "tests", "listen"]
 }
