@@ -9,7 +9,6 @@ import { Hints, hintsFor } from './hints';
 import { t } from './i18n';
 import { Input, steerTowards } from './input';
 import { Lessons, type Lesson } from './lessons';
-import { buildPanel } from './panel';
 import { ChaseCamera } from './render/chaseCamera';
 import { Quality } from './render/quality';
 import { DogModel } from './render/dogModel';
@@ -283,7 +282,8 @@ function exportGames() {
   Object.assign(document.createElement('a'), { href: url, download: `podenco-${new Date().toISOString().slice(0, 10)}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-if (debug) buildPanel({
+// Loaded only with ?debug: lil-gui stays out of what everyone else downloads.
+if (debug) (await import('./panel')).buildPanel({
   summary: showSummary, exportGames, restart: repeatHunt,
   clear: () => { if (confirm(t('Delete all {n} saved games? This cannot be undone.', { n: readGames().length }))) clearGames(); },
 });
