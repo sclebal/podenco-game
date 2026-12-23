@@ -70,8 +70,6 @@ export class PaintedDog {
     const meshes: THREE.SkinnedMesh[] = [];
     model.traverse((o) => { if (o instanceof THREE.SkinnedMesh) meshes.push(o); });
     for (const mesh of meshes) {
-      // The loose hairs belong in a photo: with an outline they would look like wires.
-      if (mesh.name === 'whiskers') { mesh.removeFromParent(); continue; }
       const map = (mesh.material as THREE.MeshStandardMaterial).map!, whole = mesh.geometry;
       map.colorSpace = THREE.NoColorSpace; // here the colours are already for the screen
       const simple = lighter(whole, hero ? 0.4 : 0.25);

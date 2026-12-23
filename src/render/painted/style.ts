@@ -213,7 +213,7 @@ export function toon(o: ToonOptions = {}) {
         vec3 base = vColor;
         #ifdef PAINTED
           // Flat patches instead of fur: it is read blurred, and sharp only where it is very dark (eyes, mouth, nose).
-          vec3 wash = textureLod(uMap, vPaint, 3.3).rgb, fine = textureLod(uMap, vPaint, 1.0).rgb;
+          vec3 wash = textureLod(uMap, vPaint, 2.3).rgb, fine = textureLod(uMap, vPaint, 0.0).rgb; // the map comes halved: tools/slim_dog.py
           float ink = smoothstep(0.42, 0.72, 1.0 - dot(fine, vec3(0.3333)) / max(dot(wash, vec3(0.3333)), 0.02) + smoothstep(0.24, 0.1, dot(fine, vec3(0.3333))) * 0.6);
           base = mix(wash, fine, ink);
           float grey = dot(base, vec3(0.3, 0.59, 0.11));

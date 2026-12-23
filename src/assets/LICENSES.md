@@ -6,7 +6,7 @@ An untouched excerpt is in `listen/original.wav`, used only by `/sound.html`. To
 
 `grass.wav`: six passes through grass, trimmed and softened by `tools/grass.py`, from [“Foley_Movement_High_Grass_Mono”](https://freesound.org/s/559082/) by Nox_Sound on Freesound, licensed CC0. No attribution required.
 
-`dog-rig.glb`: the podenco and her packmate, from [“Pharaoh Hound Dog no stand”](https://sketchfab.com/3d-models/pharaoh-hound-dog-no-stand-503683ba48a8455591879c6d82fc5a2c) by Avatarium 3D, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Attribution required**: it is given in the game under Settings › Credits. Changes: skeleton, animations, proportions, colour and mesh simplification.
+`dog-rig.glb`: the podenco and her packmate, from [“Pharaoh Hound Dog no stand”](https://sketchfab.com/3d-models/pharaoh-hound-dog-no-stand-503683ba48a8455591879c6d82fc5a2c) by Avatarium 3D, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Attribution required**: it is given in the game under Settings › Credits. Changes: skeleton, animations, proportions, colour, mesh simplification, whiskers removed, and (by `tools/slim_dog.py`) a half-size texture and lower-precision vertex and animation data.
 
 `logo.svg`: lettering drawn from scratch, without any font. The dog's silhouette comes from `dog-rig.glb`, so the same attribution covers it.
 
