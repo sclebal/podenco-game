@@ -14,18 +14,27 @@ export class Speech {
   /** When what they are saying ends, on the audio clock. */
   until = 0;
 
+  /** The introduction, which plays as soon as the game is started. */
   async load(ctx: AudioContext, out: AudioNode) {
     this.ctx = ctx; this.out = out;
     this.far = new Spot(ctx, out, hillside(ctx, out));
-    const get = async ([path, url]: [string, string]) => {
+    await this.fetch(ctx, true);
+  }
+
+  /** The rest, once a game begins. */
+  loadGame() {
+    if (this.asked || !this.ctx) return;
+    this.asked = true;
+    void this.fetch(this.ctx, false);
+  }
+  private asked = false;
+
+  private async fetch(ctx: AudioContext, intro: boolean) {
+    await Promise.all(Object.entries(files).map(async ([path, url]) => {
       const [, of, take] = path.match(/\/(es|en)-(.+)\.mp3$/) ?? [];
-      if (of !== lang) return;
+      if (of !== lang || /^\d$/.test(take) !== intro) return;
       try { this.takes.set(take, await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())); } catch (e) { console.warn('No recorded voice', path, e); }
-    };
-    // The numbered ones first, which play right at the start; the ones for the game can wait.
-    const all = Object.entries(files), first = (path: string) => /\/\w+-\d\.mp3$/.test(path);
-    await Promise.all(all.filter(([p]) => first(p)).map(get));
-    await Promise.all(all.filter(([p]) => !first(p)).map(get));
+    }));
   }
 
   /** Called every frame with the current line and how long ago it started: that way, after a pause, it carries on where it was. */

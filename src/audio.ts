@@ -87,12 +87,12 @@ export class BarkAudio {
   release!: () => void;
   private released = new Promise<void>((done) => { this.release = done; });
 
-  /** What must be ready before the first tap: the title song, and the rest once released. */
+  /** What must be ready before the first tap: the title song, and the tap once released. */
   async preload() {
     const failed = (e: unknown) => console.warn('No recorded music', e);
     void this.music.loadTitle();
     await this.released;
-    await Promise.all([decode(tapUrl).then((b) => { this.wood = b; }).catch(failed), this.music.load().catch(failed)]);
+    await Promise.all([decode(tapUrl).then((b) => { this.wood = b; }).catch(failed), this.music.loadTrial().catch(failed)]);
   }
 
   /** The browser only allows sound after a tap, so this is called on the first one. */
@@ -119,7 +119,10 @@ export class BarkAudio {
   }
 
   /** Music for each moment. Called every frame. */
-  score(mood: Mood, near: number, heat = 0) { if (this.ctx?.state === 'running') this.music.update(this.ctx, this.master!, mood, near, heat, this.speech.until); }
+  score(mood: Mood, near: number, heat = 0) {
+    if (mood !== 'cover' && mood !== 'none') this.speech.loadGame();
+    if (this.ctx?.state === 'running') this.music.update(this.ctx, this.master!, mood, near, heat, this.speech.until);
+  }
 
   /** The game ends: the tumble if there is a catch; the closing flourish comes with the banner. */
   tumble() { if (this.ctx?.state === 'running') this.scape!.tumble(); }

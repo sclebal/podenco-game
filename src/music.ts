@@ -21,6 +21,7 @@ export type Mood = 'cover' | 'intro' | 'trail' | 'chase' | 'none';
 
 /** Volumes for each moment. In the chase it rises as you get closer, without ever covering the rabbit or the barks. */
 const COVER = 0.8, INTRO = 0.25, TRAIL = 0.5, FAR = 0.4, NEAR = 0.6, FINALE = 0.5;
+const AHEAD = 20; // s before a song ends at which the next one is fetched
 const UNDER = 0.4; // what remains of the closing flourish while the hunter speaks
 
 /** Downloads and decodes before the first tap, when the browser does not allow any sound yet. */
@@ -93,6 +94,16 @@ class Theme {
     this.drop();
   }
 
+  /** Seconds until it goes round again; endless while it is not playing. */
+  left(ctx: AudioContext) {
+    if (!this.playing.length) return Infinity;
+    const past = ctx.currentTime - this.start + this.first;
+    return this.to - (past < this.to ? past : this.from + (past - this.from) % (this.to - this.from));
+  }
+  /** How long before that another song may take over: the last seconds of some already carry their own beginning. */
+  get outro() { return Math.max(1.5, Math.min(6, this.from)); }
+  get ready() { return !!(this.buffers?.length || this.head); }
+
   private source(ctx: AudioContext, buffer: AudioBuffer, loop: boolean) {
     return new AudioBufferSourceNode(ctx, { buffer, loop, loopStart: this.from, loopEnd: this.to });
   }
@@ -122,12 +133,13 @@ class Turns<T> {
   private i: number;
   constructor(readonly all: T[], openers = all.length) { this.i = Math.floor(Math.random() * openers); }
   get now() { return this.all[this.i]; }
+  get following() { return this.all[(this.i + 1) % this.all.length]; }
   next(step = 1) { this.i = (this.i + step + this.all.length) % this.all.length; return this.now; }
 }
 
 export class Music {
   private adaptive: Adaptive | null = null; // on trial
-  // From the title screen to the trail. The last two never open the game: they only play when another game starts.
+  // From the title screen to the trail, one after another. The last two never open the game.
   private calm = new Turns([
     new Theme([{ url: cover6 }], 6.1, 46.6, 0, 'La era al caer la tarde'),
     new Theme([{ url: cover3 }], 6.1, 40.6, 0, 'Sombra de encina'),
@@ -138,6 +150,7 @@ export class Music {
     new Theme([{ url: trail1 }], 0.1, 60.425, 0.1, 'Sardana'),
     new Theme([{ url: trail2 }], 0.1, 19.011, 0.1, 'Chill Harmonics'),
   ], 6);
+  private leave = 0.3; // how gently the previous song goes
   private tracked = false; // whether the song has already accompanied a trail
   private chase = new Turns([
     new Theme([{ url: base, alone: 1.6 }, { url: low, enter: [0.2, 0.45] }, { url: cajon, enter: [0.5, 0.75] }], 0.1, 33.203),
@@ -153,30 +166,51 @@ export class Music {
   /** Trial of the adaptive music: before `load`. */
   adapt() { this.adaptive = new Adaptive(); }
 
+  /** Only the title song: everything else is fetched shortly before it is needed. */
   loadTitle() { return this.calm.now.load(); }
+  async loadTrial() { await this.adaptive?.load(); }
 
-  async load() {
-    await Promise.all([...(this.adaptive ? [this.adaptive.load()] : [this.chase.now.load()]), ...[...this.won.all, ...this.lost.all].map(async (url) => { this.finales.set(url, await decode(url)); })]);
+  /** Once a game begins: the chase, and then the two ways it can end. */
+  private async prepare() {
+    if (!this.adaptive) await this.chase.now.load();
+    await Promise.all([this.won.now, this.lost.now].map(async (url) => { if (!this.finales.has(url)) this.finales.set(url, await decode(url)); }));
+  }
+  private prepared = false;
+
+  /** Shortly before a song ends the next one is fetched and takes over. If it is not here in time, the song goes round again. */
+  private advance(ctx: AudioContext) {
+    const { now, following } = this.calm, left = now.left(ctx);
+    if (left < AHEAD) void following.load();
+    if (left < now.outro && following.ready) { this.calm.next(); this.leave = 0.8; }
   }
 
   /** Name of the title and trail song. */
   get song() { return this.calm.now.title; }
 
   /** Skips to the next song (1) or the previous one (-1). */
-  skip(step: number) { const old = this.calm.now; void this.calm.next(step).load(); old.drop(); }
+  skip(step: number) {
+    void this.calm.next(step).load();
+    this.leave = 0.3;
+    for (const t of this.calm.all) if (t !== this.calm.now) t.drop();
+  }
 
-  /** New game, new songs, except in the first, which carries on with the title song. They are loaded now, to be ready in time. */
+  /** New game, new songs, except in the first, which carries on with the title song. */
   next() {
+    this.prepared = false;
     if (this.adaptive) { this.adaptive.reset(); return; }
     if (!this.tracked) return;
     this.tracked = false;
-    for (const turns of [this.calm, this.chase]) { turns.now.drop(); void turns.next().load(); }
+    this.leave = 0.3;
+    for (const turns of [this.calm, this.chase]) { turns.now.drop(); turns.next(); }
+    void this.calm.now.load();
   }
 
   /** Called every frame. `near` goes from 0, with the rabbit far away, to 1, right on top of it; `heat`, from 0 to 1, how much of the trail has been covered; `voice`, until when the hunter is speaking. */
   update(ctx: AudioContext, out: AudioNode, mood: Mood, near: number, heat = 0, voice = 0) {
-    const v = this.mix.music, run = (turns: Turns<Theme>, level: number, ease: number) => { for (const t of turns.all) t.play(ctx, out, t === turns.now ? level * v : 0, t === turns.now ? ease : Math.min(ease, 0.3), near); };
+    const v = this.mix.music, run = (turns: Turns<Theme>, level: number, ease: number) => { for (const t of turns.all) t.play(ctx, out, t === turns.now ? level * v : 0, t === turns.now ? ease : this.leave, near); };
     const trail = mood === 'trail' && !this.adaptive;
+    if (!this.prepared && mood !== 'cover' && mood !== 'none') { this.prepared = true; void this.prepare().catch((e) => console.warn('No recorded music', e)); }
+    if (mood === 'cover' || mood === 'intro' || trail) this.advance(ctx);
     run(this.calm, mood === 'cover' ? COVER : mood === 'intro' ? INTRO : trail ? TRAIL : 0, trail ? 1.5 : mood === 'chase' ? 0.4 : mood === 'cover' ? 0.15 : 0.7);
     if (this.adaptive) { this.adaptive.update(ctx, out, mood, near, heat, voice, v); return; }
     this.tracked ||= mood === 'trail' || mood === 'chase';
@@ -185,7 +219,8 @@ export class Music {
 
   /** The closing flourish, different if you win or not. Until `voice` it plays quietly, so the hunter can be understood. */
   end(ctx: AudioContext, out: AudioNode, won: boolean, voice = 0) {
-    const buffer = this.finales.get((won ? this.won : this.lost).next());
+    const turns = won ? this.won : this.lost, buffer = this.finales.get(turns.now);
+    turns.next();
     if (!buffer) return;
     this.hush(ctx);
     const source = new AudioBufferSourceNode(ctx, { buffer }), full = FINALE * this.mix.music, under = voice > ctx.currentTime;
