@@ -28,6 +28,20 @@ export async function decode(url: string) {
   return new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch(url)).arrayBuffer());
 }
 
+const HEAD = 128 * 1024; // bytes: 8 to 11 s of music
+
+/** The same, but `head` gets the first seconds as soon as they arrive: an mp3 can be cut anywhere. */
+async function stream(url: string, signal: AbortSignal, head: (b: AudioBuffer) => void) {
+  const response = await fetch(url, { signal }), reader = response.body!.getReader(), parts: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0, early = false;
+  for (let r = await reader.read(); !r.done; r = await reader.read()) {
+    parts.push(r.value); size += r.value.length;
+    if (!early && size >= HEAD) { early = true; void join(parts).then(head, () => {}); }
+  }
+  return join(parts);
+}
+const join = async (parts: Uint8Array<ArrayBuffer>[]) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(await new Blob(parts).arrayBuffer());
+
 /** A layer of the song. `enter`: the range of closeness to the rabbit (0 to 1) over which it fades in; without it, it always plays. `alone`: how much it is boosted from afar, while it still plays alone. */
 interface Layer { url: string; enter?: [number, number]; alone?: number }
 const entered = ({ enter, alone = 1 }: Layer, near: number) => enter ? Math.max(0, Math.min(1, (near - enter[0]) / (enter[1] - enter[0]))) : alone + (1 - alone) * near;
@@ -38,6 +52,12 @@ const entered = ({ enter, alone = 1 }: Layer, near: number) => enter ? Math.max(
  */
 class Theme {
   private buffers: AudioBuffer[] | null = null;
+  private head: AudioBuffer | null = null; // its first seconds, while the rest downloads
+  private partial = false; // only the head is playing
+  private start = 0;
+  private fetching: AbortController | null = null;
+  private begun!: () => void;
+  readonly audible = new Promise<void>((done) => { this.begun = done; }); // there is enough of it to start playing
   private loading: Promise<void> | null = null;
   private playing: { source: AudioBufferSourceNode; gain: GainNode }[] = [];
   private quiet = 0;
@@ -45,22 +65,28 @@ class Theme {
   constructor(private layers: Layer[], private from: number, private to: number, private first = from, readonly title = '') {}
 
   load() {
-    return this.loading ??= Promise.all(this.layers.map((l) => decode(l.url))).then((b) => { this.buffers = b; }, (e) => { this.buffers = []; console.warn('No recorded music', e); });
+    if (this.loading) return this.loading;
+    const { signal } = this.fetching = new AbortController();
+    const all = this.layers.length > 1 ? Promise.all(this.layers.map((l) => decode(l.url))) : stream(this.layers[0].url, signal, (b) => { if (!signal.aborted) { this.head = b; this.begun(); } }).then((b) => [b]);
+    return this.loading = all.then((b) => { if (!signal.aborted) this.buffers = b; }, (e) => { if (!signal.aborted) { this.buffers = []; console.warn('No recorded music', e); } }).finally(() => this.begun());
   }
 
   /** Moves the volume towards `level`. After a while in silence it stops and frees its memory: decoded, a song takes tens of megabytes. */
   play(ctx: AudioContext, out: AudioNode, level: number, ease: number, near = 0) {
     if (level > 0 && !this.playing.length) {
-      if (!this.buffers) { void this.load(); return; }
-      const when = ctx.currentTime + 0.02;
-      this.playing = this.buffers.map((buffer) => {
-        const gain = new GainNode(ctx, { gain: 0 }), source = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: this.from, loopEnd: this.to });
+      const ready = this.buffers ?? (this.head && [this.head]);
+      if (!ready) { void this.load(); return; }
+      this.start = ctx.currentTime + 0.02;
+      this.partial = !this.buffers;
+      this.playing = ready.map((buffer) => {
+        const gain = new GainNode(ctx, { gain: 0 }), source = this.source(ctx, buffer, !this.partial);
         source.connect(gain).connect(out);
-        source.start(when, this.first);
+        source.start(this.start, this.first);
         return { source, gain };
       });
     }
     if (!this.playing.length) return;
+    if (this.partial && this.buffers?.length) this.complete(ctx, this.buffers[0]);
     this.playing.forEach(({ gain }, i) => gain.gain.setTargetAtTime(level * entered(this.layers[i], near), ctx.currentTime, ease));
     if (level > 0) this.quiet = 0; else this.quiet ||= ctx.currentTime;
     if (!this.quiet || ctx.currentTime - this.quiet <= ease * 7) return;
@@ -69,8 +95,28 @@ class Theme {
     this.drop();
   }
 
+  private source(ctx: AudioContext, buffer: AudioBuffer, loop: boolean) {
+    return new AudioBufferSourceNode(ctx, { buffer, loop, loopStart: this.from, loopEnd: this.to });
+  }
+
+  /** The whole song has arrived while its beginning plays: it takes over at the same point, with a crossfade too short to hear. */
+  private complete(ctx: AudioContext, buffer: AudioBuffer) {
+    const { source: old, gain } = this.playing[0], when = ctx.currentTime + 0.05, end = when + 0.03, past = when - this.start + this.first;
+    const fade = (from: number) => { const g = new GainNode(ctx, { gain: from }); g.gain.setValueAtTime(from, when); g.gain.linearRampToValueAtTime(1 - from, end); g.connect(gain); return g; };
+    const source = this.source(ctx, buffer, true);
+    source.connect(fade(0));
+    old.disconnect(); old.connect(fade(1)); old.stop(end);
+    source.start(when, past < this.to ? past : this.from + (past - this.from) % (this.to - this.from));
+    this.playing[0].source = source;
+    this.partial = false; this.head = null;
+  }
+
   /** What was loaded and will no longer play. If it is playing, it frees itself once silent. */
-  drop() { if (!this.playing.length) this.buffers = this.loading = null; }
+  drop() {
+    if (this.playing.length) return;
+    this.fetching?.abort();
+    this.buffers = this.head = this.loading = null;
+  }
 }
 
 /** Several options for the same moment: it starts with a random one of the first `openers`, then takes turns. */
@@ -113,6 +159,9 @@ export class Music {
     await this.calm.now.load();
     await Promise.all([...(this.adaptive ? [this.adaptive.load()] : [this.chase.now.load()]), ...[...this.won.all, ...this.lost.all].map(async (url) => { this.finales.set(url, await decode(url)); })]);
   }
+
+  /** Enough of the title song has arrived to start playing it: until then nothing else should compete for the network. */
+  get audible() { return this.calm.now.audible; }
 
   /** Name of the title and trail song. */
   get song() { return this.calm.now.title; }

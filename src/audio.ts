@@ -86,7 +86,9 @@ export class BarkAudio {
   /** What must be ready before the first tap. */
   async preload() {
     const failed = (e: unknown) => console.warn('No recorded music', e);
-    await Promise.all([decode(tapUrl).then((b) => { this.wood = b; }).catch(failed), this.music.load().catch(failed)]);
+    const music = this.music.load().catch(failed);
+    await this.music.audible;
+    await Promise.all([decode(tapUrl).then((b) => { this.wood = b; }).catch(failed), music]);
   }
 
   /** The browser only allows sound after a tap, so this is called on the first one. */
@@ -97,10 +99,12 @@ export class BarkAudio {
       limiter(ctx, this.master).connect(ctx.destination);
       this.setMuted(this.muted);
       const barks = this.barks = new Barks(ctx, this.master, this.mix);
-      void barks.load().catch((e) => console.warn('No recorded barks', e));
-      void this.speech.load(ctx, this.master);
       const scape = this.scape = new Soundscape(ctx, this.master, this.mix);
-      void scape.load().catch((e) => console.warn('No recorded grass', e));
+      void this.music.audible.then(() => {
+        void barks.load().catch((e) => console.warn('No recorded barks', e));
+        void this.speech.load(ctx, this.master!);
+        void scape.load().catch((e) => console.warn('No recorded grass', e));
+      });
     }
     if (this.ctx.state !== 'running') void this.ctx.resume();
   }
