@@ -102,7 +102,7 @@ export class BarkAudio {
       const ctx = this.ctx = new AudioContext();
       this.master = ctx.createGain();
       limiter(ctx, this.master).connect(ctx.destination);
-      this.setMuted(this.muted);
+      this.setMuted(this.muted); // before any sound comes out
       const barks = this.barks = new Barks(ctx, this.master, this.mix);
       const scape = this.scape = new Soundscape(ctx, this.master, this.mix);
       void this.released.then(() => {
@@ -119,6 +119,9 @@ export class BarkAudio {
 
   setMuted(muted: boolean) {
     this.muted = muted;
+    // On an iPhone, sound counts as media and plays even with the silent switch on. Muted, it leaves other apps' music alone.
+    const session = (navigator as { audioSession?: { type: string } }).audioSession; // only Safari has it
+    if (session) session.type = muted ? 'ambient' : 'playback';
     if (this.master) this.master.gain.value = muted ? 0 : 1;
   }
 
