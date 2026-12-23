@@ -26,7 +26,7 @@ import { SearchView } from './render/searchView';
 import { TrailView } from './render/trailView';
 import { answerLast, clearGames, makeRecord, readGames, saveGame, summarize, TestPlan, type CameraMode } from './session';
 import { jumpAhead } from './sim/bots';
-import { STEP, type DogState } from './sim/dog';
+import { STEP, type DogInput, type DogState } from './sim/dog';
 import { createHunt, explain, stepHunt, totalScore, type Hunt } from './sim/hunt';
 import { searching } from './sim/search';
 import { createFullRival } from './sim/searchBots';
@@ -110,7 +110,8 @@ scene.add(searchView.root);
 scene.add(rabbitModel.root, rabbitModel.shadow, trailView.mesh);
 for (const m of models) scene.add(m.root, m.shadow);
 const input = new Input($('pad'), $('knob'), $('jump'));
-const quality = new Quality(query.has('detail') ? Number(query.get('detail')) : null); // ?detail=0, 1 or 2 locks it
+const bench = query.has('bench'); // performance test
+const quality = new Quality(bench ? 0 : query.has('detail') ? Number(query.get('detail')) : null); // ?detail=0, 1 or 2 locks it
 // The detail this phone coped with last time: that way it does not drop again mid-game.
 try { if (quality.fixed === null) quality.level = Math.min(2, Number(localStorage.getItem('podenco-detail')) || 0); } catch { /* private browsing */ }
 
@@ -140,13 +141,14 @@ let playedFrames = 0, playedTime = 0;
 let plan: TestPlan | null = null;
 /** Title screen or introduction; null once play begins. It does not come back when another game starts. */
 let stage: Stage | null = null;
+let autopilot: ((h: Hunt, cfg: typeof config) => DogInput) | null = null, straight = query.has('chase'); // straight to the chase, with no search
 let tester: string | null = null; // stays on after the 6, to count the extra ones
 
 /** The same start repeats where the rabbit is and its escape plan. */
 function startHunt(seed: number) {
   // The chase test still starts straight in the chase, like ?chase.
   audio.hush();
-  hunt = createHunt(world, seed, config, 1, config.search.enabled && !testing() && !query.has('chase'));
+  hunt = createHunt(world, seed, config, 1, config.search.enabled && !testing() && !straight);
   tracker = new Tracker();
   rival = createFullRival(seed, config);
   announced = recovered = onTrail = 0;
@@ -621,10 +623,11 @@ function teach(dt: number) {
   lessonBox.replaceChildren(...keys.map((k) => Object.assign(document.createElement('kbd'), { textContent: k })), text);
 }
 /** The first time, the game waits for the player to move: the packmate does not get away while they read. */
-const waiting = (order: { turn: number; pace: number; jump: boolean }) => !lessons.learned.has('run') && !testing() && hunt.time === 0 && !order.pace && !order.turn && !order.jump;
+const waiting = (order: { turn: number; pace: number; jump: boolean }) => !autopilot && !lessons.learned.has('run') && !testing() && hunt.time === 0 && !order.pace && !order.turn && !order.jump;
 
 /** With the fixed camera the thumb points where to go; with the others, it turns the dog. */
 function command() {
+  if (autopilot) return autopilot(hunt, config);
   const d = hunt.dogs[0];
   return aiming() ? steerTowards(input.aim(d.airborne), d, world, chase.facing, config.dog.radius) : input.read(d.airborne);
 }
@@ -741,9 +744,28 @@ setCamera(savedCamera());
 stage = new Stage(world!, hunt!.dogs);
 resize();
 renderer.setAnimationLoop(frame);
+performance.mark('ready');
 clearInterval(overture);
 audio.release();
 requestAnimationFrame(() => requestAnimationFrame(arrive));
+
+if (bench) void import('./bench').then(async ({ run }) => {
+  const result = await run({
+    renderer, draw,
+    stage(kind, map, seed) {
+      if (kind !== 'title' && stage) endStage();
+      straight = kind === 'chase';
+      running = kind !== 'title';
+      if (kind === 'title') stage ??= new Stage(world, hunt.dogs);
+      load(map, seed);
+    },
+    autopilot(bot) { autopilot = bot; if (bot) { enter(); $('start').hidden = true; document.body.classList.remove('paused'); } },
+    loop(on) { last = performance.now(); renderer.setAnimationLoop(on ? frame : null); },
+    size(width, height, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(width, height, false); chase.camera.aspect = width / height; chase.camera.updateProjectionMatrix(); },
+    ended: () => !!hunt.outcome,
+  }, { real: query.get('bench') !== 'cost', ratio: Number(query.get('ratio')) || 1.5 });
+  Object.assign(window, { benchResult: result });
+});
 
 // Development only: lets you inspect the game from the console.
 if (import.meta.env.DEV) Object.assign(window, { podenco: {

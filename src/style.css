@@ -190,3 +190,10 @@ html:not(.translated) [data-i18n] { visibility: hidden; }
 body:not(.paused) #top, body:not(.paused) #fps, body:not(.paused) .lil-gui.lil-root, .paused #pause, .is-touch.cover #top, .is-touch.cover .lil-gui.lil-root,
 .paused .touch, .paused #call, .cine #call, .paused #hud, .paused #goal, .paused #banner, .paused #lesson, .announcing #goal, .announcing #lesson,
 .cine .touch, .cine #hud, .cine #goal, .cine #pause, .testing #hunt { display: none; }
+
+/* Performance test (?bench) */
+#bench { position: fixed; z-index: 10; inset: 0; overflow: auto; padding: 16px max(20px, env(safe-area-inset-left)); background: #1c1810f2; touch-action: pan-y; }
+#bench.running { inset: auto 0 0; background: #1c1810b0; pointer-events: none; }
+#bench pre { margin: 0 0 12px; white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; user-select: text; -webkit-user-select: text; }
+#bench button { min-height: 48px; padding: 0 24px; border-radius: 12px; background: #d08a35; color: #21180b; font-weight: 700; }
+#bench button[hidden] { display: none; }
