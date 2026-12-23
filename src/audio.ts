@@ -41,7 +41,8 @@ export class Barks {
     if (this.takes.length) this.buffer = buffer;
   }
 
-  play(at: Place, mine: boolean, ear: Ear, world?: World, t = this.ctx.currentTime) {
+  play(at: Place, mine: boolean, ear: Ear, world?: World) {
+    const t = this.ctx.currentTime;
     if (mine) this.own.gain.setValueAtTime(this.mix.ownBark, t);
     else this.theirs.place(at, ear, this.mix, t, { volume: this.mix.barks, echo: this.mix.echo, hidden: world ? hidden(world, ear, at) : 0 });
     const out = mine ? this.own : this.theirs.input;

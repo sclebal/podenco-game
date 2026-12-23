@@ -75,7 +75,7 @@ export class Soundscape {
   private nextBird = 1.2;
   private nextDrop = 0;
 
-  constructor(private ctx: BaseAudioContext, out: AudioNode, private mix: Mix, private clock = () => ctx.currentTime) {
+  constructor(private ctx: BaseAudioContext, out: AudioNode, private mix: Mix) {
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -95,6 +95,8 @@ export class Soundscape {
     this.rush = this.loop('bandpass', 700, 0.5, this.ambience);
     this.stream = this.bed('bandpass', 1300, 0.7);
   }
+
+  private clock() { return this.ctx.currentTime; }
 
   update(s: Scene, dt: number) {
     const t = this.clock(), set = (p: AudioParam, v: number, ease = 0.08) => p.setTargetAtTime(v, t, ease);
