@@ -1,0 +1,8 @@
+{
+  "name": "podenco",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "routes": [
+    { "pattern": "podenco.sclebal.com", "custom_domain": true }
+  ]
+}

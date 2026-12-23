@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Podenco</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body class="paused cover">
+    <canvas id="game"></canvas>
+    <div class="touch">
+      <div id="pad"></div>
+      <div id="knob"></div>
+      <div id="jump"><span data-i18n>Jump</span></div>
+    </div>
+    <div id="top">
+      <button data-i18n id="hunt" title="New rabbit route"></button>
+      <button data-i18n id="test">Test mode: 6 hunts</button>
+    </div>
+    <button data-i18n id="pause" aria-label="Pause and settings">II</button>
+    <div data-i18n id="player" role="group" aria-label="Music">
+      <button data-i18n id="song-prev" aria-label="Previous song"></button>
+      <span id="song"></span>
+      <button data-i18n id="song-next" aria-label="Next song"></button>
+    </div>
+    <div id="fps"></div>
+    <div id="goal"><b id="phase"></b><div id="status" role="status"></div><div id="popups"></div></div>
+    <div id="banner" hidden><b></b><span></span></div>
+    <div id="marker" hidden><i></i><span data-i18n>Bark</span><b></b></div>
+    <div id="hud">
+      <div id="gauges">
+        <div id="points"><b id="score">0</b> <span data-i18n>points</span></div>
+        <div id="breath"><span data-i18n>Stamina</span><div><i id="breath-fill"></i></div></div>
+      </div>
+    </div>
+    <div id="lesson" role="status" hidden></div>
+    <div id="cine" hidden>
+      <p id="line" role="status"></p>
+      <span id="skip"></span>
+    </div>
+    <div id="start">
+      <h1 id="logo"><img src="/src/assets/logo.svg" alt="Podenco" /></h1>
+      <h2 data-i18n id="paused-title">Paused</h2>
+      <button data-i18n id="play" disabled>Loading…</button>
+      <button data-i18n id="seed">New game</button>
+      <button data-i18n id="restart">Retry</button>
+      <button data-i18n id="options">Settings</button>
+    </div>
+    <div id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <h2 data-i18n id="settings-title">Settings</h2>
+      <div class="row"><span data-i18n>Sound</span><button id="sound"></button></div>
+      <div class="row"><span data-i18n>Camera</span><button id="camera"></button></div>
+      <div class="row"><span data-i18n>Learn the controls again</span><button id="relearn"></button></div>
+      <details>
+        <summary data-i18n>How to play</summary>
+        <p data-i18n>Follow the tracks, flush the rabbit and catch it before your packmate does.</p>
+        <p data-i18n class="thumbs aim"><b>Left:</b> point where to run. <b>Right:</b> tap to jump.</p>
+        <p data-i18n class="thumbs turn"><b>Left:</b> up to run, sideways to turn. <b>Right:</b> tap to jump.</p>
+        <p data-i18n class="thumbs"><b>Circles:</b> inside the small one you run. The further out you push, the harder you sprint and the more stamina you use.</p>
+        <p data-i18n class="keys"><b>W A S D</b> or <b>arrows</b> to move, <b>Shift</b> to sprint, <b>Space</b> to jump.</p>
+        <p data-i18n><b>Broken trail:</b> circle wide and look for scent specks. Bigger and closer together means nearer. Grey ones belong to an old trail.</p>
+        <p data-i18n><b>Ring:</b> it is your nose, and it glows as you get closer.</p>
+        <p data-i18n><b>Packmate:</b> if it finds the rabbit first, it goes in without waiting. Run to its barks.</p>
+        <p data-i18n class="keys"><b>Other keys:</b> <b>C</b> changes camera, <b>R</b> retries, <b>N</b> starts a new game.</p>
+      </details>
+      <details>
+        <summary data-i18n>Credits</summary>
+        <p data-i18n class="credits">Dogs: “<a href="https://sketchfab.com/3d-models/pharaoh-hound-dog-no-stand-503683ba48a8455591879c6d82fc5a2c" target="_blank" rel="noopener">Pharaoh Hound Dog no stand</a>” by Avatarium 3D, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modified: skeleton, animations, colour and less detail.</p>
+        <p data-i18n class="credits">Music: “<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100181" target="_blank" rel="noopener">Laid Back Guitars</a>” and “<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400055" target="_blank" rel="noopener">Sardana</a>” by Kevin MacLeod (incompetech.com), licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modified: trimmed and looped.</p>
+      </details>
+      <button data-i18n id="settings-close" class="main">Done</button>
+    </div>
+    <div id="fade"></div>
+    <div id="end" hidden>
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <p id="end-points"></p>
+      <div id="end-buttons"></div>
+    </div>
+    <p id="call" role="status" hidden></p>
+    <div id="summary" hidden>
+      <h2 data-i18n>Saved games</h2>
+      <dl id="summary-rows"></dl>
+      <button data-i18n id="summary-close">Close</button>
+    </div>
+    <div data-i18n id="rotate">Better in landscape: turn your phone</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

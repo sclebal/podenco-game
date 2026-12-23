@@ -1,0 +1,59 @@
+import type { Ear, Falloff, Place } from './acoustics';
+import { lang } from './i18n';
+import { hillside, Spot } from './spatial';
+
+const files = import.meta.glob<string>('./assets/voice/*.mp3', { query: '?url', import: 'default', eager: true });
+
+/** The hunter's recorded lines in the game's language. If any is missing, the subtitles remain. */
+export class Speech {
+  private ctx: AudioContext | null = null;
+  private out: AudioNode | null = null;
+  private takes = new Map<string, AudioBuffer>();
+  private far: Spot | null = null;
+  private now: { take: string; source: AudioBufferSourceNode } | null = null;
+  /** When what they are saying ends, on the audio clock. */
+  until = 0;
+
+  async load(ctx: AudioContext, out: AudioNode) {
+    this.ctx = ctx; this.out = out;
+    this.far = new Spot(ctx, out, hillside(ctx, out));
+    const get = async ([path, url]: [string, string]) => {
+      const [, of, take] = path.match(/\/(es|en)-(.+)\.mp3$/) ?? [];
+      if (of !== lang) return;
+      try { this.takes.set(take, await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())); } catch (e) { console.warn('No recorded voice', path, e); }
+    };
+    // The numbered ones first, which play right at the start; the ones for the game can wait.
+    const all = Object.entries(files), first = (path: string) => /\/\w+-\d\.mp3$/.test(path);
+    await Promise.all(all.filter(([p]) => first(p)).map(get));
+    await Promise.all(all.filter(([p]) => !first(p)).map(get));
+  }
+
+  /** Called every frame with the current line and how long ago it started: that way, after a pause, it carries on where it was. */
+  say(line: number, since: number) {
+    const take = String(line), buffer = this.takes.get(take);
+    if (this.now?.take === take || !buffer || this.ctx?.state !== 'running') return;
+    this.play(take, buffer, this.out!, 0, Math.min(since, buffer.duration));
+  }
+
+  /** A shout from where the hunter is, `wait` seconds later: nobody reacts instantly. */
+  shout(take: string, at: Place, ear: Ear, falloff: Falloff, wait: number) {
+    const buffer = this.takes.get(take);
+    if (!buffer || this.ctx?.state !== 'running') return;
+    this.far!.place(at, ear, falloff, this.ctx.currentTime);
+    this.play(take, buffer, this.far!.input, this.ctx.currentTime + wait, 0);
+  }
+
+  private play(take: string, buffer: AudioBuffer, out: AudioNode, when: number, offset: number) {
+    this.stop();
+    const source = this.ctx!.createBufferSource();
+    source.buffer = buffer;
+    source.connect(out);
+    source.start(when, offset);
+    this.until = (when || this.ctx!.currentTime) + buffer.duration - offset;
+    this.now = { take, source };
+  }
+
+  stop() { this.now?.source.stop(); this.now = null; this.until = 0; }
+  /** s a recording lasts; 0 if there is none. */
+  length(take: string) { return this.takes.get(take)?.duration ?? 0; }
+}

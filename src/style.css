@@ -1,0 +1,185 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #d9cfb4; color: #fff8e6;
+  font: 500 14px/1.45 system-ui, sans-serif;
+  touch-action: none; overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: pan-y; }
+
+#top { position: fixed; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); display: flex; gap: 6px; }
+#top button { min-height: 40px; padding: 0 14px; border-radius: 8px; background: #2b2417cc; }
+#fps { position: fixed; z-index: 3; top: calc(max(10px, env(safe-area-inset-top)) + 46px); left: max(12px, env(safe-area-inset-left)); font-size: 12px; font-variant-numeric: tabular-nums; padding: 2px 8px; border-radius: 6px; background: #2b241799; pointer-events: none; }
+
+#hud { position: fixed; z-index: 2; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(330px, 44vw); pointer-events: none; text-align: center; }
+#breath { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: #2b2417cc; font-size: 12px; }
+#breath div { flex: 1; height: 8px; border-radius: 4px; overflow: hidden; background: #fff3; }
+#breath i { display: block; height: 100%; background: #f0c25a; transform-origin: left; }
+#breath.low i { background: #e5603c; }
+
+.touch { display: none; }
+.is-touch .touch { display: block; }
+#pad { position: fixed; z-index: 1; inset: 0 50% 0 0; touch-action: none; }
+/* Two circles: inside you run; from there outwards you sprint, and it lights up according to what you spend. */
+#knob { --effort: 0; position: fixed; z-index: 1; width: var(--outer); height: var(--outer); margin: calc(var(--outer) / -2); border-radius: 50%; border: 2px solid rgb(255 200 90 / calc(.45 + .55 * var(--effort))); background: radial-gradient(closest-side, #0000 60%, rgb(240 150 50 / calc(.1 + .5 * var(--effort))) 61%); pointer-events: none; left: calc(env(safe-area-inset-left) + 104px); top: calc(100% - 100px); opacity: .5; }
+#knob::before { content: ''; position: absolute; left: 50%; top: 50%; width: var(--inner); height: var(--inner); translate: -50% -50%; border-radius: 50%; border: 2px solid #fff9; background: #2b241733; }
+#knob::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: color-mix(in srgb, #f0a53a calc(var(--effort) * 100%), #fffc); transform: translate(var(--x, 0), var(--y, 0)); }
+#knob.active { opacity: .9; }
+#jump { position: fixed; z-index: 1; inset: 0 0 0 50%; touch-action: none; }
+#jump span { position: absolute; display: grid; place-items: center; width: 108px; height: 108px; right: calc(env(safe-area-inset-right) + 34px); bottom: calc(env(safe-area-inset-bottom) + 30px); border-radius: 50%; background: #2b2417a6; border: 2px solid #fff6; font-size: 15px; }
+#jump.active span { background: #d08a35; }
+
+/* Title screen and pause: the scrubland shows behind; it is only darkened where the text goes. */
+#start { position: fixed; z-index: 4; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); overflow: auto; text-align: center; background: #2b2417a6; touch-action: pan-y; }
+.cover #start { background: linear-gradient(#1c1810aa, #1c181000 60%); }
+/* In portrait, the menu at the top and the characters below. */
+@media (orientation: portrait) { .cover #start { justify-content: flex-start; padding-top: 13vh; } }
+/* In landscape, the menu on the left and the characters on the right. */
+@media (orientation: landscape) {
+  .cover #start { align-items: flex-start; padding-left: max(7vw, env(safe-area-inset-left)); background: linear-gradient(90deg, #1c1810cc, #1c181000 62%); }
+  .cover #start button { margin-left: 4px; }
+  #logo img { width: min(520px, 46vw, 112vh); }
+}
+#start > * { flex: none; }
+#logo { margin: 0 0 min(3vh, 26px); font-size: clamp(56px, 11vw, 120px); line-height: 1; }
+#logo img { display: block; width: min(560px, 74vw, 118vh); height: auto; }
+#start h2 { margin: 0 0 6px; font-size: 28px; }
+#start button { width: 230px; min-height: 48px; padding: 0 24px; border-radius: 12px; background: #2b2417cc; font-size: 17px; font-weight: 700; }
+#start #play { min-height: 54px; background: #d08a35; color: #21180b; font-size: 20px; }
+body:not(.cover) #logo, .cover #paused-title, .cover #seed, .cover #restart { display: none; }
+
+#settings { position: fixed; z-index: 7; left: 50%; top: 50%; translate: -50% -50%; width: min(460px, 92vw); max-height: 92vh; overflow: auto; padding: 16px 20px; border-radius: 14px; background: #2b2417; touch-action: pan-y; overscroll-behavior: contain; }
+#settings h2 { margin: 0 0 6px; font-size: 22px; text-align: center; }
+#settings .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid #fff2; font-size: 16px; }
+#settings button { min-height: 44px; min-width: 132px; padding: 0 16px; border-radius: 10px; background: #fff2; font-weight: 600; }
+#settings button.main { position: sticky; bottom: 0; display: block; margin: 14px auto 0; box-shadow: 0 0 0 6px #2b2417; min-width: 180px; background: #d08a35; color: #21180b; font-weight: 700; }
+#settings button:disabled { opacity: .5; cursor: default; }
+#settings summary { padding: 13px 0; cursor: pointer; font-size: 16px; }
+#settings details { border-bottom: 1px solid #fff2; touch-action: pan-y; }
+#settings details p { margin: 0 0 8px; }
+#settings .thumbs, .is-touch #settings .keys { display: none; }
+.is-touch #settings .thumbs { display: block; }
+body.aiming #settings .turn, body:not(.aiming) #settings .aim { display: none !important; }
+
+/* The introduction: cinema bars and what the hunter says. */
+#cine { position: fixed; z-index: 4; inset: 0; cursor: pointer; }
+#cine::before, #cine::after { content: ''; position: absolute; left: 0; right: 0; height: var(--top); background: #14100a; animation: bar .5s ease-out; }
+#cine::before { top: 0; } #cine::after { bottom: 0; height: var(--bottom); }
+@keyframes bar { from { height: 0; } }
+#line { position: absolute; z-index: 1; left: 50%; bottom: calc(max(17vh, 58px) / 2); translate: -50% 50%; width: max-content; max-width: 92vw; margin: 0; line-height: 1.25; text-align: center; text-wrap: balance; font-size: clamp(17px, 2.4vw, 24px); font-weight: 700; }
+#line:empty { display: none; }
+#skip { position: absolute; z-index: 1; right: max(16px, env(safe-area-inset-right)); top: calc(9vh + 8px); padding: 4px 12px; border-radius: 999px; background: #14100a80; font-size: 13px; }
+#fade { position: fixed; z-index: 9; inset: 0; background: #14100a; opacity: 0; pointer-events: none; }
+#fade.on { animation: fade .7s ease-out; }
+@keyframes fade { from { opacity: 1; } }
+
+/* What the hunter shouts: small and brief, below the goal and the hints, over the landscape. At the end, below the final banner. */
+#call { position: fixed; z-index: 2; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 98px); translate: -50% 0; width: max-content; max-width: min(520px, 80vw); margin: 0; padding: 3px 12px; border-radius: 999px; background: #14100ab3; font-size: 15px; font-style: italic; text-align: center; text-wrap: balance; pointer-events: none; animation: call 3s ease-out forwards; }
+.is-touch #call { top: calc(max(8px, env(safe-area-inset-top)) + 84px); font-size: 13px; }
+#end:not([hidden]) ~ #call { z-index: 7; top: auto; bottom: max(6px, env(safe-area-inset-bottom)); max-width: 92vw; }
+@keyframes call { 0% { opacity: 0; } 6%, 85% { opacity: 1; } to { opacity: 0; } }
+/* Learning by playing: one thing at a time, and green for a moment when you get it. */
+#lesson { position: fixed; z-index: 3; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); translate: -50% 0; display: flex; align-items: center; gap: 8px; max-width: 80vw; padding: 9px 18px; border-radius: 12px; background: #2b2417e6; font-size: 19px; font-weight: 700; pointer-events: none; }
+#lesson.done { background: #4c7a35; }
+#lesson.done::after { content: '✓'; }
+#lesson kbd { min-width: 36px; padding: 4px 10px; border-radius: 7px; border: 1px solid #0004; border-bottom-width: 4px; background: #fff3d8; color: #21180b; font: inherit; text-align: center; }
+.is-touch #lesson { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 36px); max-width: 46vw; padding: 5px 14px; font-size: 15px; text-align: center; text-wrap: balance; }
+#knob.teach:not(.active), #jump.teach span { opacity: 1; animation: teach 1.1s ease-in-out infinite; }
+@keyframes teach { 50% { box-shadow: 0 0 0 9px #ffd35a66; } }
+
+#end, #summary { position: fixed; z-index: 6; left: 50%; top: 50%; translate: -50% -50%; width: min(520px, 88vw); max-height: 92vh; overflow: auto; padding: 16px 22px; border-radius: 14px; text-align: center; background: #2b2417f2; touch-action: pan-y; }
+#summary { z-index: 8; }
+#end h2, #summary h2 { margin: 0 0 4px; font-size: 22px; }
+#end p { margin: 0 0 6px; }
+#end-points { font-size: 13px; color: #f0c25a; }
+#end-points:empty { display: none; }
+#end-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+#end button, #summary button { min-height: 44px; padding: 0 18px; border-radius: 10px; background: #fff2; }
+#end button.main { background: #d08a35; color: #21180b; font-weight: 700; }
+#summary dl { display: grid; grid-template-columns: auto auto; gap: 4px 18px; margin: 10px 0 14px; text-align: left; }
+#summary dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+#gauges { display: flex; gap: 6px; }
+#breath { flex: 1; }
+#points { padding: 4px 12px; border-radius: 8px; background: #2b2417cc; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+#points b { font-size: 16px; color: #f0c25a; }
+/* Top centre: what to do now and, below it, the hint of the moment. */
+#goal { position: fixed; z-index: 2; left: 50%; top: max(8px, env(safe-area-inset-top)); translate: -50% 0; width: min(560px, 70vw); display: grid; justify-items: center; gap: 6px; text-align: center; pointer-events: none; }
+#pause { position: fixed; z-index: 5; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: 44px; height: 44px; border-radius: 50%; background: #2b241780; font-weight: 800; letter-spacing: 1px; }
+#phase { padding: 2px 12px; border-radius: 999px; background: #f0c25a; color: #21180b; font-size: 14px; }
+.chasing #phase { background: #e5603c; color: #fff; }
+#status { padding: 7px 16px; border-radius: 10px; background: #2b2417d9; font-size: 18px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+#status:empty { display: none; }
+#status.alert { background: #a8371a; }
+/* Each phase's banner just appears and goes: no growing or moving, which causes motion sickness. */
+/* The song that is playing. Only where it plays: on the title screen and while looking for the trail. */
+#player { position: fixed; z-index: 5; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: none; align-items: center; border-radius: 999px; background: #2b241780; }
+.cover #player, .searching:not(.paused, .cine) #player { display: flex; }
+.debug #player { top: calc(max(8px, env(safe-area-inset-top)) + 46px); }
+#song { max-width: 34vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+#player button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; }
+#player button::before { content: ''; width: 14px; height: 12px; background: currentColor; clip-path: polygon(0 0, 78% 50%, 78% 0, 100% 0, 100% 100%, 78% 100%, 78% 50%, 0 100%); }
+#player #song-prev::before { scale: -1 1; }
+#banner { position: fixed; z-index: 3; left: 50%; top: 40%; translate: -50% -50%; width: 92vw; text-align: center; pointer-events: none; animation: banner 2.4s ease-out forwards; }
+#banner b { display: block; font-size: clamp(38px, 9vw, 68px); line-height: 1.05; font-weight: 800; text-shadow: 0 2px 0 #21180b, 0 0 18px #000b; }
+#banner span { display: block; margin-top: 6px; font-size: 18px; font-weight: 700; text-shadow: 0 1px 4px #000; }
+.chasing #banner b { color: #ffd35a; }
+@keyframes banner { 0% { opacity: 0; } 8%, 72% { opacity: 1; } to { opacity: 0; } }
+#popups { display: grid; justify-items: center; }
+#popups span { font-weight: 700; color: #ffe2a0; text-shadow: 0 1px 4px #000c; animation: rise 1s ease-out forwards; }
+@keyframes rise { 60% { opacity: 1; } to { opacity: 0; transform: translateY(-14px); } }
+
+#marker { position: fixed; z-index: 2; white-space: nowrap; left: max(10px, env(safe-area-inset-left)); translate: 0 -50%; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #e9dfca; color: #2b2417; font-size: 13px; pointer-events: none; }
+#marker i { width: 0; height: 0; border: 7px solid transparent; border-left-width: 0; border-right: 10px solid #b4451f; }
+#marker.right { left: auto; right: max(10px, env(safe-area-inset-right)); flex-direction: row-reverse; }
+#marker.right i { transform: scaleX(-1); }
+/* Below the dog: the goal and the hint are above. */
+#marker.over { translate: -50% 14px; }
+#marker.over::before { content: ''; position: absolute; left: 50%; bottom: 100%; translate: -50% 1px; border: 8px solid transparent; border-top-width: 0; border-bottom-color: #e9dfca; }
+#marker.over i { display: none; }
+#marker.pulse { animation: pulse .28s ease-out; }
+@keyframes pulse { 30% { scale: 1.22; } }
+@media (max-width: 900px) { #top button { padding: 0 10px; font-size: 12px; } .lil-gui.lil-root:not(.lil-closed) { max-width: 270px; } .lil-gui.lil-root.lil-closed { width: 150px !important; } }
+
+#top { z-index: 5; }
+.lil-gui.lil-root { z-index: 7 !important; }
+
+/* A tip, not a wall: you can also play with the phone's rotation locked. */
+#rotate { display: none; position: fixed; z-index: 5; left: 50%; bottom: 24px; translate: -50% 0; padding: 6px 14px; border-radius: 999px; white-space: nowrap; font-size: 14px; background: #2b2417d9; pointer-events: none; }
+@media (orientation: portrait) { .is-touch.paused #rotate { display: block; } }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+#jump.enter span { border-color: #ffd35a; background: #d08a35cc; color: #21180b; font-weight: 700; }
+@media (max-height: 420px) { #goal { gap: 4px; } #status { font-size: 16px; padding: 5px 14px; } #start { gap: 7px; } #start button { min-height: 42px; } #start #play { min-height: 46px; } #logo { margin-bottom: 8px; } }
+
+
+/* On narrow screens the closed panel covered the top buttons. */
+@media (max-width: 700px) { .is-touch .lil-gui.lil-root.lil-closed { width: 110px !important; } }
+@media (max-width: 700px) and (orientation: portrait) { .is-touch .lil-gui.lil-root { top: 90px; } }
+
+/* On phones, everything smaller and more transparent: what matters is the scrubland. */
+.is-touch #phase { padding: 1px 10px; font-size: 12px; }
+.is-touch #status { padding: 4px 12px; font-size: 15px; }
+.is-touch #goal { gap: 3px; }
+.is-touch #banner { top: 26%; animation-duration: 1.7s; }
+.is-touch #banner b { font-size: 34px; }
+.is-touch #banner span { margin-top: 2px; font-size: 14px; }
+.is-touch #points { display: none; }
+.is-touch #hud { width: 150px; bottom: max(8px, env(safe-area-inset-bottom)); }
+.is-touch #breath { padding: 5px 8px; background: #2b241780; }
+.is-touch #breath span { display: none; }
+.is-touch #jump span { width: 76px; height: 76px; right: calc(env(safe-area-inset-right) + 26px); bottom: calc(env(safe-area-inset-bottom) + 22px); background: #2b241766; border-color: #fff4; font-size: 13px; }
+.is-touch #jump.enter span { background: #d08a35cc; border-color: #ffd35a; }
+#play:disabled { opacity: .6; cursor: default; }
+.credits { font-size: .8em; opacity: .75; }
+.credits a { color: inherit; }
+/* Debugging tools only exist with ?debug. */
+body:not(.debug) #top, body:not(.debug) #fps { display: none; }
+/* So the English text is not seen for a moment before it is translated. */
+html:not(.translated) [data-i18n] { visibility: hidden; }
+/* While playing only what is needed remains; the rest appears when paused. */
+body:not(.paused) #top, body:not(.paused) #fps, body:not(.paused) .lil-gui.lil-root, .paused #pause, .is-touch.cover #top, .is-touch.cover .lil-gui.lil-root,
+.paused .touch, .paused #call, .cine #call, .paused #hud, .paused #goal, .paused #banner, .paused #lesson, .announcing #goal, .announcing #lesson,
+.cine .touch, .cine #hud, .cine #goal, .cine #pause, .testing #hunt { display: none; }
