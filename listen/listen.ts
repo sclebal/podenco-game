@@ -4,7 +4,7 @@
  */
 import type { Ear, Place } from '../src/acoustics';
 import { Barks, limiter } from '../src/audio';
-import newUrl from '../src/assets/barks.wav?url';
+import newUrl from '../src/assets/barks.flac?url';
 import { config } from '../src/config';
 import { t } from '../src/i18n';
 import { createHunt } from '../src/sim/hunt';

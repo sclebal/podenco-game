@@ -1,7 +1,7 @@
 import { sideways, surroundings, type Ear, type Falloff, type Place, type Surroundings } from './acoustics';
-import bootsUrl from './assets/boots.wav?url';
-import grassUrl from './assets/grass.wav?url';
-import sniffsUrl from './assets/sniffing.wav?url';
+import bootsUrl from './assets/boots.flac?url';
+import grassUrl from './assets/grass.flac?url';
+import sniffsUrl from './assets/sniffing.flac?url';
 import { hillside, Spot } from './spatial';
 import type { DogState } from './sim/dog';
 import type { RabbitState } from './sim/rabbit';
@@ -30,9 +30,9 @@ const BIRD: Falloff = { near: 10, rolloff: 1 };
 /** Your own sounds do not go through a panner; this level is what they had in the centre. */
 const CENTRE = 0.71;
 
-/** Each pass in `grass.wav` starts at a multiple of this many seconds. */
+/** Each pass in `grass.flac` starts at a multiple of this many seconds. */
 const SLOT = 1.1;
-/** The same in `sniffing.wav` and `boots.wav`. */
+/** The same in `sniffing.flac` and `boots.flac`. */
 const SNIFF = 0.2, BOOT = 0.4;
 /** Metres per step of the hunter, the same as their figure takes. */
 const PACE = 0.72;

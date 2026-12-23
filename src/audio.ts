@@ -1,8 +1,8 @@
 import type { Camera } from 'three';
 import { Quaternion, Vector3 } from 'three';
 import { hidden, takes, type Ear, type Place } from './acoustics';
-import barksUrl from './assets/barks.wav?url';
-import tapUrl from './assets/tap.wav?url';
+import barksUrl from './assets/barks.flac?url';
+import tapUrl from './assets/tap.flac?url';
 import { decode, Music, type Mood } from './music';
 import { Soundscape, type Mix, type Scene } from './soundscape';
 import { hillside, Spot } from './spatial';
@@ -34,7 +34,7 @@ export class Barks {
     this.own.connect(out); // direct: nothing between your throat and your ear
   }
 
-  /** To change the voice just replace `barks.wav`: the barks are found in the file automatically. */
+  /** To change the voice just replace `barks.flac`: the barks are found in the file automatically. */
   async load() {
     const buffer = await this.ctx.decodeAudioData(await (await fetch(barksUrl)).arrayBuffer());
     this.takes = takes(buffer.getChannelData(0), buffer.sampleRate);

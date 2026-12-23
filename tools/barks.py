@@ -1,5 +1,5 @@
 """Trims and cleans the barks from the cocker recording (see src/assets/LICENSES.md).
-python3 tools/barks.py recording.wav src/assets/barks.wav listen/original.wav
+python3 tools/barks.py recording.wav barks.wav listen/original.wav
 It only removes: gravel, wind and ball. It adds no treble or attack; the recording has enough of those."""
 import sys, wave
 import numpy as np

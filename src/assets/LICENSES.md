@@ -1,10 +1,12 @@
 # Third-party assets
 
-`barks.wav`: ten barks trimmed and cleaned by `tools/barks.py`, from [“Happy dog barking while playing with vibrating ball (gravel garden)”](https://freesound.org/s/844670/) by Ñado on Freesound, licensed CC0. No attribution required.
+The scripts in `tools/` write the effects as WAV; the game carries them as FLAC, identical to the sample and half the size: `afconvert -f flac -d flac barks.wav barks.flac` on a Mac, or `ffmpeg -i barks.wav barks.flac`.
 
-An untouched excerpt is in `listen/original.wav`, used only by `/sound.html`. To change the voice, replace `barks.wav` with another WAV holding one or more barks separated by silence: the game finds them on its own.
+`barks.flac`: ten barks trimmed and cleaned by `tools/barks.py`, from [“Happy dog barking while playing with vibrating ball (gravel garden)”](https://freesound.org/s/844670/) by Ñado on Freesound, licensed CC0. No attribution required.
 
-`grass.wav`: six passes through grass, trimmed and softened by `tools/grass.py`, from [“Foley_Movement_High_Grass_Mono”](https://freesound.org/s/559082/) by Nox_Sound on Freesound, licensed CC0. No attribution required.
+An untouched excerpt is in `listen/original.wav`, used only by `/sound.html`. To change the voice, replace `barks.flac` with another recording (WAV or FLAC) holding one or more barks separated by silence: the game finds them on its own.
+
+`grass.flac`: six passes through grass, trimmed and softened by `tools/grass.py`, from [“Foley_Movement_High_Grass_Mono”](https://freesound.org/s/559082/) by Nox_Sound on Freesound, licensed CC0. No attribution required.
 
 `dog-rig.glb`: the podenco and her packmate, from [“Pharaoh Hound Dog no stand”](https://sketchfab.com/3d-models/pharaoh-hound-dog-no-stand-503683ba48a8455591879c6d82fc5a2c) by Avatarium 3D, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Attribution required**: it is given in the game under Settings › Credits. Changes: skeleton, animations, proportions, colour, mesh simplification, whiskers removed, and (by `tools/slim_dog.py`) a half-size texture and lower-precision vertex and animation data.
 
@@ -25,9 +27,9 @@ Music and effects from Freesound, all CC0: no attribution required. They are pre
 | `music/a-*.mp3` | the same recordings as `scrubland-*.mp3`, arranged differently | the same authors |
 | `music/scrubland-low.mp3` | [low cajón hits](https://freesound.org/s/698801/) | hadescolossus |
 | `music/scrubland-cajon.mp3` | [cajón](https://freesound.org/s/698804/) and [handclaps](https://freesound.org/s/450207/) | hadescolossus and miguelgc96 |
-| `sniffing.wav` | [Dog Sniffing](https://freesound.org/s/118965/) | esperri |
-| `boots.wav` | [Hiking Boot Footsteps on Grass](https://freesound.org/s/521587/) | Fission9 |
-| `tap.wav` | [UI Click Wooden](https://freesound.org/s/878238/) | Qvantor |
+| `sniffing.flac` | [Dog Sniffing](https://freesound.org/s/118965/) | esperri |
+| `boots.flac` | [Hiking Boot Footsteps on Grass](https://freesound.org/s/521587/) | Fission9 |
+| `tap.flac` | [UI Click Wooden](https://freesound.org/s/878238/) | Qvantor |
 
 `music/cover-2.mp3` and `music/trail-1.mp3`: “Laid Back Guitars” and “Sardana” by Kevin MacLeod ([incompetech.com](https://incompetech.com/)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Attribution required**: it is given in the game under Settings › Credits. Changes: trimmed, volume adjusted and looped.
 

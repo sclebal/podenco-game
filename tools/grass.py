@@ -1,5 +1,5 @@
 """Prepares the passes through grass for the rabbit (see src/assets/LICENSES.md).
-python3 tools/grass.py recording.wav src/assets/grass.wav
+python3 tools/grass.py recording.wav grass.wav
 Six whole passes, each at the start of a 1.1 s slot (`SLOT` in src/soundscape.ts)."""
 import sys, wave
 import numpy as np
