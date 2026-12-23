@@ -217,6 +217,9 @@ function litterTexture() {
   return t;
 }
 
+/** The same for every scrubland: it is painted only once. */
+let litterTile: THREE.Texture | undefined;
+
 function ground(world: World, heights: Float32Array) {
   const w = GRID_SEGS + 1, cell = GRID_SIZE / GRID_SEGS;
   const position = new Float32Array(w * w * 3), colors = new Float32Array(w * w * 3), normals = new Float32Array(w * w * 3);
@@ -245,7 +248,7 @@ function ground(world: World, heights: Float32Array) {
     colors.set([c.r, c.g, c.b], i * 3);
   }
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...shared, uLitter: { value: litterTexture() } },
+    uniforms: { ...shared, uLitter: { value: (litterTile ??= litterTexture()) } },
     vertexColors: true,
     vertexShader: /* glsl */ `
       varying vec3 vWorld, vNormalW, vColor;
@@ -442,9 +445,6 @@ export function buildScrubland(world: World) {
       group.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
         o.geometry.dispose();
-        const m = o.material as THREE.ShaderMaterial;
-        m.uniforms.uLitter?.value.dispose();
-        m.dispose();
         if (o instanceof THREE.InstancedMesh) o.dispose();
       });
       shared.uHeight.value?.dispose();

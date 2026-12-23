@@ -190,9 +190,10 @@ function warmUp() {
 }
 
 function load(seed: number, huntSeed = 1) {
+  const spent = new Set<THREE.Material>();
   scrubland?.dispose();
   scenery?.traverse((o) => {
-    if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+    if (o instanceof THREE.Mesh) { o.geometry.dispose(); spent.add(o.material as THREE.Material); }
     if (o instanceof THREE.InstancedMesh) o.dispose();
   });
   if (scenery) scene.remove(scenery);
@@ -203,6 +204,7 @@ function load(seed: number, huntSeed = 1) {
   } else scenery = buildScenery(world);
   scene.add(scenery);
   warmUp();
+  for (const m of spent) m.dispose(); // after drawing the new ones: that way they share the compiled shaders
   startHunt(huntSeed);
   if (stage) stage = new Stage(world, hunt.dogs);
 }
