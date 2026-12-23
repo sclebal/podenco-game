@@ -8,7 +8,7 @@ type Limb = [a: V3, b: V3, ra: number, rb: number, flat?: number];
 
 /** A volume of merged capsules in a single colour, with some texture. */
 function piece(hex: number, limbs: Limb[], cell = 0.016, k = 0.05) {
-  const parts: Part[] = limbs.map(([a, b, ra, rb, f = 1]) => ({ a, b, ra, rb, bone: '', k, flat: f }));
+  const parts: Part[] = limbs.map(([a, b, ra, rb, f = 1]) => ({ a, b, ra, rb, k, flat: f }));
   const min: V3 = [9, 9, 9], max: V3 = [-9, -9, -9];
   for (const p of parts) for (const [v, r] of [[p.a, p.ra], [p.b, p.rb]] as [V3, number][]) for (let i = 0; i < 3; i++) {
     const reach = (i === 0 ? r / Math.min(1, p.flat) : r) + 0.05;

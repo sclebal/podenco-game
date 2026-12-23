@@ -85,7 +85,7 @@ export const config = {
   camera: {
     mode: 'third' as 'first' | 'third' | 'fixed',
     // From above and never turning. The centre moves ahead towards the rabbit when it is in sight.
-    fixed: { tilt: 45, distance: 13, fov: 40, bob: 0, lead: 0.45, leadMax: 5, leadEase: 3 },
+    fixed: { tilt: 45, distance: 13, fov: 40, lead: 0.45, leadMax: 5, leadEase: 3 },
     first: { height: 0.45, forward: 0.38, pitch: -3, fov: 80, bob: 0.02 },
     third: { height: 2.1, distance: 3.3, lookAhead: 5, lag: 8, fov: 68, bob: 0 },
     // Against motion sickness: less peripheral view, less background and no change of field of view when sprinting.

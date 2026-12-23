@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { COMMON, col, shared, SUN } from './style';
 
-/** Volumes of merged capsules turned into a mesh (surface nets), as in the original dog. */
+/** Volumes of merged capsules turned into a mesh (surface nets). */
 export type V3 = [number, number, number];
-export interface Part { a: V3; b: V3; ra: number; rb: number; bone: string; k: number; flat: number }
+export interface Part { a: V3; b: V3; ra: number; rb: number; k: number; flat: number }
 
 /** Distance to a capsule of variable radius, narrower sideways if flat > 1. */
 export function capsule(p: Part, x: number, y: number, z: number) {

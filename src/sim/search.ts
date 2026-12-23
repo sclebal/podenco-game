@@ -20,7 +20,6 @@ export interface Progress { stretch: number; i: number; t: number }
 export interface Search {
   sites: Site[];
   rabbitSite: number;
-  oldSite: number; // where the old trail leads
   stretches: Stretch[]; // trail 0: the player's; 1: the packmate's; 2: the old one
   known: boolean[][]; // per dog and stretch: already found it
   at: Progress[];
@@ -174,7 +173,7 @@ export function createSearch(world: World, seed: number, dogs: number, cfg: Conf
 
   const stretches = [...mine, ...theirs, ...old], each = <T>(f: (i: number) => T) => Array.from({ length: dogs }, (_, i) => f(i));
   return {
-    sites, rabbitSite, oldSite, stretches,
+    sites, rabbitSite, stretches,
     known: each((i) => stretches.map((p) => p.order === 0 && p.trail === Math.min(i, 1))),
     at: each((i) => ({ stretch: i === 0 ? 0 : mine.length, i: 0, t: 0 })), under: each(() => -1), recovered: each(() => 0),
     searched: sites.map(() => false), inside: each((): Inside | null => null), entries: [], mark: null, found: -1, duration: 0,

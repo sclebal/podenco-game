@@ -6,7 +6,7 @@ import { blob, flat, mix, noise, outline, polygonise, ramp, rgb, shadowMaterial,
 
 /** A wild rabbit sitting on its hocks. Faces -Z. */
 const PARTS: Part[] = [];
-const part = (a: V3, b: V3, ra: number, rb: number, k = 0.03, flat_ = 1) => PARTS.push({ a, b, ra, rb, bone: '', k, flat: flat_ });
+const part = (a: V3, b: V3, ra: number, rb: number, k = 0.03, flat_ = 1) => PARTS.push({ a, b, ra, rb, k, flat: flat_ });
 part([0, 0.135, 0.08], [0, 0.155, 0.0], 0.105, 0.088, 0.05, 1.12);
 part([0, 0.14, 0.0], [0, 0.17, -0.09], 0.08, 0.062, 0.05, 1.05);
 part([0, 0.19, -0.09], [0, 0.245, -0.15], 0.055, 0.048, 0.04);

@@ -8,8 +8,6 @@ export class Builder {
   private col: number[] = [];
   private sway: number[] = [];
 
-  get triangles() { return this.pos.length / 9; }
-
   vert(p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, sway = 0) {
     this.pos.push(p.x, p.y, p.z);
     this.nor.push(n.x, n.y, n.z);
