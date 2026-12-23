@@ -1,3 +1,7 @@
 # Names under /assets/ carry a content hash, so a copy never goes stale.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Cloudflare only compresses the types on its list and glTF is not one of them: with this one it travels a third lighter.
+/assets/*.glb
+  Content-Type: application/json
