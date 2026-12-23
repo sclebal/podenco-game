@@ -128,10 +128,21 @@ class Theme {
   }
 }
 
-/** Several options for the same moment: it starts with a random one of the first `openers`, then takes turns. */
+/** A song and its other versions: “Song”, “Song II”, “Song III”. */
+const family = (title: string) => title.replace(/ I+$/, '');
+
+/** A different order each visit. One of the first `openers` begins, and two versions of the same song never follow each other, not even when it goes round. */
+export function shuffled<T extends { title: string }>(songs: T[], openers: number, random = Math.random) {
+  const order = [...songs];
+  do {
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  } while (songs.indexOf(order[0]) >= openers || order.some((s, i) => family(s.title) === family(order[(i + 1) % order.length].title)));
+  return order;
+}
+
+/** Several options for the same moment, taking turns from the one at `i`; by default, a random one. */
 class Turns<T> {
-  private i: number;
-  constructor(readonly all: T[], openers = all.length) { this.i = Math.floor(Math.random() * openers); }
+  constructor(readonly all: T[], private i = Math.floor(Math.random() * all.length)) {}
   get now() { return this.all[this.i]; }
   get following() { return this.all[(this.i + 1) % this.all.length]; }
   next(step = 1) { this.i = (this.i + step + this.all.length) % this.all.length; return this.now; }
@@ -140,7 +151,7 @@ class Turns<T> {
 export class Music {
   private adaptive: Adaptive | null = null; // on trial
   // From the title screen to the trail, one after another. The last two never open the game.
-  private calm = new Turns([
+  private calm = new Turns(shuffled([
     new Theme([{ url: cover6 }], 6.1, 46.6, 0, 'La era al caer la tarde'),
     new Theme([{ url: cover3 }], 6.1, 40.6, 0, 'Sombra de encina'),
     new Theme([{ url: cover4 }], 6.1, 43.6, 0, 'Sombra de encina II'),
@@ -149,7 +160,7 @@ export class Music {
     new Theme([{ url: cover2 }], 0.1, 65.093, 0.1, 'Laid Back Guitars'),
     new Theme([{ url: trail1 }], 0.1, 60.425, 0.1, 'Sardana'),
     new Theme([{ url: trail2 }], 0.1, 19.011, 0.1, 'Chill Harmonics'),
-  ], 6);
+  ], 6), 0);
   private leave = 0.3; // how gently the previous song goes
   private tracked = false; // whether the song has already accompanied a trail
   private chase = new Turns([
