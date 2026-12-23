@@ -13,17 +13,25 @@ const BAND = 0.2; // final part of each distance in which one model blends into 
  * whatever is in view: that gives a lot of vegetation with very few draw calls.
  */
 class Species {
-  private cells = new Map<number, Item[]>();
+  /** Plots of 10 m: each with a sphere round all its copies, to discard it whole. */
+  private cells: { items: Item[]; bounds: THREE.Sphere }[];
   private lods: Lod[];
   private counts: number[];
   private sphere = new THREE.Sphere();
 
   constructor(group: THREE.Group, items: Item[], material: THREE.Material, levels: { geometry: THREE.BufferGeometry; max: number }[]) {
+    const plots = new Map<number, Item[]>();
     for (const it of items) {
       const k = Math.floor(it.x / 10) * 1000 + Math.floor(it.z / 10);
-      const list = this.cells.get(k);
-      if (list) list.push(it); else this.cells.set(k, [it]);
+      const list = plots.get(k);
+      if (list) list.push(it); else plots.set(k, [it]);
     }
+    this.cells = [...plots.values()].map((list) => {
+      const points = list.map((it) => new THREE.Vector3(it.x, it.y, it.z));
+      const bounds = new THREE.Box3().setFromPoints(points).getBoundingSphere(new THREE.Sphere());
+      bounds.radius = Math.max(...list.map((it, i) => bounds.center.distanceTo(points[i]) + it.r)) + 1e-3;
+      return { items: list, bounds };
+    });
     this.lods = levels.map(({ geometry: shape, max }) => {
       const geometry = shape.hasAttribute('melt') ? shape.clone() : shape; // shared by two species
       const melt = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, items.length)).fill(1), 1).setUsage(THREE.DynamicDrawUsage);
@@ -50,16 +58,18 @@ class Species {
   /** `reach` shortens the detail distances on phones that cannot keep up. */
   update(eye: THREE.Vector3, frustum: THREE.Frustum, reach: number) {
     this.counts.fill(0);
-    const last = this.lods[this.lods.length - 1].max * reach;
-    for (const list of this.cells.values()) {
-      const first = list[0];
-      if (Math.hypot(first.x - eye.x, first.z - eye.z) > last + 16) continue;
-      for (const it of list) {
-        const d = Math.hypot(it.x - eye.x, it.z - eye.z);
-        if (d > last) continue;
+    const last = this.lods[this.lods.length - 1].max * reach, near = (last + 16) ** 2;
+    // Squared distances and no iterators over the thousands of copies: this runs every frame.
+    for (const { items, bounds } of this.cells) {
+      const fx = items[0].x - eye.x, fz = items[0].z - eye.z;
+      if (fx * fx + fz * fz > near || !frustum.intersectsSphere(bounds)) continue;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i], dx = it.x - eye.x, dz = it.z - eye.z, d2 = dx * dx + dz * dz;
+        if (d2 > last * last) continue;
         this.sphere.center.set(it.x, it.y, it.z);
         this.sphere.radius = it.r;
         if (!frustum.intersectsSphere(this.sphere)) continue;
+        const d = Math.sqrt(d2);
         let l = 0;
         while (d > this.lods[l].max * reach) l++;
         const end = this.lods[l].max * reach, t = Math.max(0, (d - end * (1 - BAND)) / (end * BAND));
