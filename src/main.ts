@@ -98,15 +98,17 @@ scene.add(sun);
 const chase = new ChaseCamera();
 // Tan player; white rival with dark patches, so they are not confused.
 const simpleDogs = () => [new DogModel(), new DogModel(0xe9dfca, 0x7a4a2a)];
-const models: Pick<DogModel, 'root' | 'shadow' | 'update'>[] = painted
-  ? await Promise.all([PaintedDog.load('tan'), PaintedDog.load('patched')]).catch((e) => { console.error('Could not load the painted dog', e); return simpleDogs(); })
-  : simpleDogs();
+/** The dogs' file travels while the rabbit, the hunter and the brambles are being modelled. */
+const arriving: Promise<Pick<DogModel, 'root' | 'shadow' | 'update'>[]> = painted
+  ? Promise.all([PaintedDog.load('tan'), PaintedDog.load('patched')]).catch((e) => { console.error('Could not load the painted dog', e); return simpleDogs(); })
+  : Promise.resolve(simpleDogs());
 const rabbitModel = painted ? new PaintedRabbit() : new RabbitModel();
-const spray = painted ? new Spray(models.length) : null;
+const spray = painted ? new Spray(2) : null;
 if (spray) scene.add(spray.mesh);
 const trailView = new TrailView();
 const searchView = new SearchView();
 scene.add(searchView.root);
+const models = await arriving;
 scene.add(rabbitModel.root, rabbitModel.shadow, trailView.mesh);
 for (const m of models) scene.add(m.root, m.shadow);
 const input = new Input($('pad'), $('knob'), $('jump'));
