@@ -390,6 +390,7 @@ addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('click', (e) => { if ((e.target as Element).closest('button, summary')) audio.tap(); }, { capture: true });
+document.querySelectorAll('button').forEach((b) => b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !b.disabled) audio.graze(); }));
 // Buttons must not keep the focus: the space bar would press them instead of jumping.
 document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
 

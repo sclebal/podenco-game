@@ -7,7 +7,9 @@ html, body {
 }
 [hidden] { display: none !important; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: pan-y; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: pan-y; transition: scale .16s ease-out, filter .16s; }
+@media (hover: hover) { button:enabled:hover, summary:hover { filter: brightness(1.18); } button:enabled:hover { scale: 1.04; } }
+button:enabled:active { scale: .95; filter: brightness(.88); transition-duration: .04s; }
 
 #top { position: fixed; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); display: flex; gap: 6px; }
 #top button { min-height: 40px; padding: 0 14px; border-radius: 8px; background: #2b2417cc; }

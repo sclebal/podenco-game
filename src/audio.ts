@@ -140,6 +140,8 @@ export class BarkAudio {
 
   /** A wooden tap when a button is pressed. */
   tap() { this.knock(0.35, 1); }
+  /** Barely a touch, when the mouse passes over a button. */
+  graze() { this.knock(0.09, 1.7); }
   /** The same tap, doubled and higher: good news. */
   chime() { this.knock(0.22, 1.5); this.knock(0.26, 2, 0.09); }
   private knock(volume: number, rate: number, wait = 0) {
