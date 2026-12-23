@@ -113,6 +113,9 @@ export class BarkAudio {
     if (this.ctx.state !== 'running') void this.ctx.resume();
   }
 
+  /** Whether the browser is already letting sound out. */
+  get allowed() { return this.ctx?.state === 'running'; }
+
   setMuted(muted: boolean) {
     this.muted = muted;
     if (this.master) this.master.gain.value = muted ? 0 : 1;

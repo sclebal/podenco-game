@@ -7,6 +7,7 @@
     <title>Podenco</title>
     <link rel="icon" href="data:," />
     <!-- The title screen waits for the dogs: fetch them alongside the code, not after it. -->
+    <link rel="preload" href="/src/assets/logo.svg" as="image" type="image/svg+xml" />
     <link rel="preload" href="/src/assets/dog-rig.glb" as="fetch" type="model/gltf-binary" crossorigin />
   </head>
   <body class="paused cover">
@@ -21,7 +22,7 @@
       <button data-i18n id="test">Test mode: 6 hunts</button>
     </div>
     <button data-i18n id="pause" aria-label="Pause and settings">II</button>
-    <div data-i18n id="player" role="group" aria-label="Music">
+    <div data-i18n id="player" inert role="group" aria-label="Music">
       <button data-i18n id="song-prev" aria-label="Previous song"></button>
       <span id="song"></span>
       <button data-i18n id="song-next" aria-label="Next song"></button>
@@ -41,10 +42,14 @@
       <p id="line" role="status"></p>
       <span id="skip"></span>
     </div>
-    <div id="start">
+    <div id="welcome">
+      <img src="/src/assets/logo.svg" alt="Podenco" width="670" height="298" />
+      <p data-i18n id="welcome-text" role="status">Loading…</p>
+    </div>
+    <div id="start" inert>
       <h1 id="logo"><img src="/src/assets/logo.svg" alt="Podenco" /></h1>
       <h2 data-i18n id="paused-title">Paused</h2>
-      <button data-i18n id="play" disabled>Loading…</button>
+      <button data-i18n id="play">Play</button>
       <button data-i18n id="seed">New game</button>
       <button data-i18n id="restart">Retry</button>
       <button data-i18n id="options">Settings</button>

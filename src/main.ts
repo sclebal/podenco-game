@@ -53,6 +53,31 @@ for (const type of ['click', 'touchend', 'keydown', 'mousedown']) document.addEv
 if (!document.hidden) { audio.unlock(); audioOn = true; } // some browsers already allow sound; if not, it waits for the first tap
 const overture = setInterval(() => { audio.score('cover', 0); $('song').textContent = audio.song; }, 50); // the title song does not wait for the dogs: until the loop starts, this drives it
 
+// --- Loading screen ----------------------------------------------------------
+// It covers the scene while it is built, and its tap is the one browsers ask for before letting music play.
+let ready = false, tapped = false;
+const welcome = $('welcome');
+function enter() {
+  tapped = true;
+  if (!ready || welcome.classList.contains('gone')) return; // a tap made while loading counts as soon as it ends
+  welcome.classList.add('gone');
+  $('start').inert = $('player').inert = false;
+}
+welcome.addEventListener('click', enter);
+addEventListener('keydown', (e) => {
+  if (welcome.classList.contains('gone') || e.metaKey || e.ctrlKey || e.altKey) return;
+  e.stopImmediatePropagation(); // the menu behind must not answer to it
+  audio.unlock(); audioOn = true;
+  enter();
+}, { capture: true });
+/** Everything is in place and the first frame drawn. If nobody wants music, no tap is needed; nor if it is already playing, which `frame` checks, as sound may take a moment to resume. */
+function arrive() {
+  ready = true;
+  $('welcome-text').textContent = isTouch ? t('Tap to start') : t('Click or press any key');
+  welcome.classList.add('ready');
+  if (tapped || audio.muted) enter();
+}
+
 // --- Scene ------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('game'), antialias: !isTouch, stencil: painted, powerPreference: 'high-performance' });
 const scene = new THREE.Scene();
@@ -506,6 +531,7 @@ function frame(now: number) {
   const elapsed = (now - last) / 1000;
   last = now;
   draw(Math.min(0.1, elapsed));
+  if (ready && !tapped && audio.allowed) enter();
   if (running && !hunt.outcome) { playedFrames++; playedTime += elapsed; }
   frames++;
   worst = Math.max(worst, elapsed * 1000);
@@ -712,12 +738,11 @@ resize();
 renderer.setAnimationLoop(frame);
 clearInterval(overture);
 audio.release();
-$<HTMLButtonElement>('play').disabled = false;
-$('play').textContent = t('Play');
+requestAnimationFrame(() => requestAnimationFrame(arrive));
 
 // Development only: lets you inspect the game from the console.
 if (import.meta.env.DEV) Object.assign(window, { podenco: {
   get hunt() { return hunt; }, get stage() { return stage; }, get lessons() { return lessons; }, get dog() { return hunt.dogs[0]; }, get world() { return world; }, config, chase, renderer, scene, searchView, input, audio, readGames,
   /** Advances the game by hand: the browser throttles animations in a hidden tab. */
-  advance(seconds: number) { if (stage && !stage.playing) endStage(); running = true; $('start').hidden = true; for (let t = 0; t < seconds; t += STEP) draw(STEP); },
+  advance(seconds: number) { if (stage && !stage.playing) endStage(); running = true; $('start').hidden = true; welcome.classList.add('gone'); for (let t = 0; t < seconds; t += STEP) draw(STEP); },
 } });

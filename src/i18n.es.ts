@@ -196,6 +196,8 @@ export const es: Record<string, string> = {
   'Come on, boys! There’s a rabbit around here.': '¡Vamos, bonitos! Por aquí anda un conejo.',
   'Search the brambles: that’s where it hides.': 'Buscad por las zarzas, que ahí se esconde.',
   'And follow the tracks on the ground. Go get it!': 'Y seguid el rastro del suelo. ¡Hala, a por él!',
+  'Tap to start': 'Toca para empezar',
+  'Click or press any key': 'Haz clic o pulsa una tecla',
   'Tap to skip': 'Toca para omitir',
   'Space to skip': 'Espacio para omitir',
   'Paused': 'En pausa',
