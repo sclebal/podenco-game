@@ -56,8 +56,6 @@ class Theme {
   private partial = false; // only the head is playing
   private start = 0;
   private fetching: AbortController | null = null;
-  private begun!: () => void;
-  readonly audible = new Promise<void>((done) => { this.begun = done; }); // there is enough of it to start playing
   private loading: Promise<void> | null = null;
   private playing: { source: AudioBufferSourceNode; gain: GainNode }[] = [];
   private quiet = 0;
@@ -67,8 +65,8 @@ class Theme {
   load() {
     if (this.loading) return this.loading;
     const { signal } = this.fetching = new AbortController();
-    const all = this.layers.length > 1 ? Promise.all(this.layers.map((l) => decode(l.url))) : stream(this.layers[0].url, signal, (b) => { if (!signal.aborted) { this.head = b; this.begun(); } }).then((b) => [b]);
-    return this.loading = all.then((b) => { if (!signal.aborted) this.buffers = b; }, (e) => { if (!signal.aborted) { this.buffers = []; console.warn('No recorded music', e); } }).finally(() => this.begun());
+    const all = this.layers.length > 1 ? Promise.all(this.layers.map((l) => decode(l.url))) : stream(this.layers[0].url, signal, (b) => { if (!signal.aborted && !this.buffers) this.head = b; }).then((b) => [b]);
+    return this.loading = all.then((b) => { if (!signal.aborted) this.buffers = b; }, (e) => { if (!signal.aborted) { this.buffers = []; console.warn('No recorded music', e); } });
   }
 
   /** Moves the volume towards `level`. After a while in silence it stops and frees its memory: decoded, a song takes tens of megabytes. */
@@ -155,13 +153,11 @@ export class Music {
   /** Trial of the adaptive music: before `load`. */
   adapt() { this.adaptive = new Adaptive(); }
 
+  loadTitle() { return this.calm.now.load(); }
+
   async load() {
-    await this.calm.now.load();
     await Promise.all([...(this.adaptive ? [this.adaptive.load()] : [this.chase.now.load()]), ...[...this.won.all, ...this.lost.all].map(async (url) => { this.finales.set(url, await decode(url)); })]);
   }
-
-  /** Enough of the title song has arrived to start playing it: until then nothing else should compete for the network. */
-  get audible() { return this.calm.now.audible; }
 
   /** Name of the title and trail song. */
   get song() { return this.calm.now.title; }

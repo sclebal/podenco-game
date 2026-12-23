@@ -83,12 +83,16 @@ export class BarkAudio {
   /** Trial of the adaptive music (`?music=adaptive`). */
   adapt() { this.music.adapt(); }
 
-  /** What must be ready before the first tap. */
+  /** The dogs are here: everything the title screen can do without may now use the network. */
+  release!: () => void;
+  private released = new Promise<void>((done) => { this.release = done; });
+
+  /** What must be ready before the first tap: the title song, and the rest once released. */
   async preload() {
     const failed = (e: unknown) => console.warn('No recorded music', e);
-    const music = this.music.load().catch(failed);
-    await this.music.audible;
-    await Promise.all([decode(tapUrl).then((b) => { this.wood = b; }).catch(failed), music]);
+    void this.music.loadTitle();
+    await this.released;
+    await Promise.all([decode(tapUrl).then((b) => { this.wood = b; }).catch(failed), this.music.load().catch(failed)]);
   }
 
   /** The browser only allows sound after a tap, so this is called on the first one. */
@@ -100,7 +104,7 @@ export class BarkAudio {
       this.setMuted(this.muted);
       const barks = this.barks = new Barks(ctx, this.master, this.mix);
       const scape = this.scape = new Soundscape(ctx, this.master, this.mix);
-      void this.music.audible.then(() => {
+      void this.released.then(() => {
         void barks.load().catch((e) => console.warn('No recorded barks', e));
         void this.speech.load(ctx, this.master!);
         void scape.load().catch((e) => console.warn('No recorded grass', e));

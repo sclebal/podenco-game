@@ -50,7 +50,7 @@ void audio.preload();
 // Title music usually cannot play until the page is touched: any tap or key will do.
 for (const type of ['click', 'touchend', 'keydown', 'mousedown']) document.addEventListener(type, () => { audio.unlock(); audioOn = true; }, { capture: true });
 if (!document.hidden) { audio.unlock(); audioOn = true; } // some browsers already allow sound; if not, it waits for the first tap
-const overture = setInterval(() => audio.score('cover', 0), 50); // the title song does not wait for the dogs: until the loop starts, this drives it
+const overture = setInterval(() => { audio.score('cover', 0); $('song').textContent = audio.song; }, 50); // the title song does not wait for the dogs: until the loop starts, this drives it
 
 // --- Scene ------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('game'), antialias: !isTouch, stencil: painted, powerPreference: 'high-performance' });
@@ -708,6 +708,7 @@ stage = new Stage(world!, hunt!.dogs);
 resize();
 renderer.setAnimationLoop(frame);
 clearInterval(overture);
+audio.release();
 $<HTMLButtonElement>('play').disabled = false;
 $('play').textContent = t('Play');
 
