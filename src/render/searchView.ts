@@ -8,6 +8,7 @@ import type { Hunt } from '../sim/hunt';
 import { HUNTER } from '../stage';
 import { HunterModel, type HunterPose } from './painted/hunter';
 import { paintedDen } from './painted/bramble';
+import { inView } from './painted/mesh';
 import { ScentRing } from './scentRing';
 import { blob, fadingMaterial, paint } from './scenery';
 import { painted } from './style';
@@ -195,7 +196,7 @@ export class SearchView {
       this.aim.position.set(p.x, world.heightAt(p.x, p.z) + 1.75 + Math.abs(Math.sin(now * 5)) * 0.2, p.z);
     }
 
-    this.drawHunter(h, dt);
+    this.drawHunter(h, camera, dt);
   }
 
   private drawDens(h: Hunt, camera: THREE.PerspectiveCamera, cfg: Config) {
@@ -315,12 +316,12 @@ export class SearchView {
   }
 
   /** The hunter lets you both loose and walks a little way behind. Scenery only. */
-  private drawHunter(h: Hunt, dt: number) {
+  private drawHunter(h: Hunt, camera: THREE.Camera, dt: number) {
     const gone = Math.min(HUNTER_WALK, h.time * HUNTER_SPEED), at = h.world.fromSpawn(HUNTER.x, HUNTER.z - gone);
     if (dt > 0) this.stride += dt;
     const p = this.staged ?? { ...at, y: h.world.heightAt(at.x, at.z), heading: h.world.spawn.heading, walked: gone, walking: gone > 0 && gone < HUNTER_WALK ? 0.6 : 0, pointing: 0 };
     this.mouth.x = p.x; this.mouth.y = p.y + 1.6; this.mouth.z = p.z;
-    if (this.hunter) { this.hunter.update(p, this.stride); return; }
+    if (this.hunter) { this.hunter.root.visible = inView(camera, p); this.hunter.update(p, this.stride); return; }
     this.plainHunter.position.set(p.x, p.y + Math.abs(Math.sin(p.walked * 4)) * 0.05, p.z);
     this.plainHunter.rotation.set(0, p.heading, Math.sin(p.walked * 4) * 0.04);
   }

@@ -18,6 +18,7 @@ import { shared, SUN } from './render/painted/style';
 import { PaintedRabbit } from './render/painted/rabbit';
 import { buildScrubland } from './render/painted/scrubland';
 import { PaintedDog } from './render/painted/dog';
+import { inView } from './render/painted/mesh';
 import { Spray } from './render/painted/splashes';
 import { RabbitModel } from './render/rabbitModel';
 import { buildScenery, hole, nearFade } from './render/scenery';
@@ -669,6 +670,8 @@ function draw(dt: number) {
   }
   rabbitModel.update(hunt.rabbit, mix(prevRabbit.x, hunt.rabbit.x), mix(prevRabbit.z, hunt.rabbit.z), world, moving ? dt : 0);
   rabbitModel.root.visible = rabbitModel.shadow.visible = hunt.outcome?.kind !== 'burrow' && !searching(hunt);
+  // The packmate is often behind the camera.
+  for (let i = 1; i < models.length; i++) models[i].root.visible = inView(chase.camera, models[i].root.position);
   trailView.update(hunt, config.trail.life, chase.camera.position);
   searchView.update(hunt, models[0].root.position, chase.camera, config, hunt.time + (running ? k * STEP : 0), alive ? dt : 0);
   if (scrubland) paintScrubland(dt);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMMON, col, shared } from './style';
+import { COMMON, col, shared, SUN } from './style';
 
 /** Volumes of merged capsules turned into a mesh (surface nets), as in the original dog. */
 export type V3 = [number, number, number];
@@ -132,4 +132,16 @@ export function shadowMaterial() {
     // Each pixel is darkened only once, even if the mesh folds over itself.
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
   });
+}
+
+const frustum = new THREE.Frustum(), seen = new THREE.Matrix4(), around = new THREE.Sphere(undefined, 6);
+/**
+ * Whether a character standing at `at`, or its cast shadow, may be on screen. Skinned meshes and shadows are
+ * never culled by three, and drawn three times over they are dear. The sphere leans the way the shadow falls.
+ */
+export function inView(camera: THREE.Camera, at: { x: number; y: number; z: number }) {
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  around.center.set(at.x - SUN.x * 2, at.y, at.z - SUN.z * 2);
+  return frustum.intersectsSphere(around);
 }
